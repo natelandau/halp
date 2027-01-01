@@ -2,35 +2,26 @@
 
 import cappa
 from nclutils import pp
-from peewee import DoesNotExist
 
 from halper.halp import Halp, HideCommand
-from halper.models import Command
 
-from .helpers import initialize_subcommand
+from .helpers import initialize_subcommand, set_commands_hidden
 
 
 def hide_command(halp: Halp, cmd: HideCommand) -> None:
-    """Hide subcommand."""
-    initialize_subcommand(halp=halp, subcommand=cmd, require_db_content=False)
+    """Hide commands from lists and search results.
 
-    try:
-        commands = [int(x) for x in cmd.commands]
-    except ValueError as e:
-        pp.error(f"All commands must be integers: {', '.join(cmd.commands)}")
-        raise cappa.Exit(code=1) from e
+    Args:
+        halp (Halp): The command line arguments that apply to every subcommand.
+        cmd (HideCommand): The arguments of this subcommand.
 
-    for db_id in commands:
-        try:
-            command = Command.get(db_id)
-        except DoesNotExist as e:
-            pp.error(f"Command not found: {db_id}")
-            raise cappa.Exit(code=1) from e
+    Raises:
+        cappa.Exit: Exit with code 0 when done, or with code 1 if the settings cannot load or an
+            ID is invalid.
+    """
+    initialize_subcommand(halp=halp, subcommand=cmd)
 
-        command.hidden = True
-        command.save()
-
-        pp.success(f"Hide {command.name} (#{command.id})")
+    set_commands_hidden(command_ids=cmd.commands, hidden=True)
 
     pp.info("Done!")
     raise cappa.Exit(code=0)

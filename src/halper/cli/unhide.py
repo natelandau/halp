@@ -1,38 +1,31 @@
-"""Hide subcommand."""
+"""Unhide subcommand."""
 
 import cappa
 from nclutils import pp
-from peewee import DoesNotExist
 
-from halper.halp import Halp, UnhideCommand
-from halper.models import Command
+from halper.halp import EXITING_MESSAGE, Halp, UnhideCommand
 
-from .helpers import initialize_subcommand
+from .helpers import initialize_subcommand, set_commands_hidden
 
 
 def unhide_command(halp: Halp, cmd: UnhideCommand) -> None:
-    """Unhide subcommand."""
-    initialize_subcommand(halp=halp, subcommand=cmd, require_db_content=False)
+    """Show hidden commands in lists and search results again.
+
+    Args:
+        halp (Halp): The command line arguments that apply to every subcommand.
+        cmd (UnhideCommand): The arguments of this subcommand.
+
+    Raises:
+        cappa.Exit: Exit with code 0 when done, or with code 1 if the settings cannot load or an
+            ID is invalid.
+    """
+    initialize_subcommand(halp=halp, subcommand=cmd)
 
     try:
-        commands = [int(x) for x in cmd.commands]
-    except ValueError as e:
-        pp.error(f"All commands must be integers: {', '.join(cmd.commands)}")
-        pp.info("Exiting...")
-        raise cappa.Exit(code=1) from e
-
-    for db_id in commands:
-        try:
-            command = Command.get(db_id)
-        except DoesNotExist as e:
-            pp.error(f"Command not found: {db_id}")
-            pp.info("Exiting...")
-            raise cappa.Exit(code=1) from e
-
-        command.hidden = False
-        command.save()
-
-        pp.success(f"Unhide {command.name} (#{command.id})")
+        set_commands_hidden(command_ids=cmd.commands, hidden=False)
+    except cappa.Exit:
+        pp.info(EXITING_MESSAGE)
+        raise
 
     pp.info(":rocket: Done!")
     raise cappa.Exit(code=0)

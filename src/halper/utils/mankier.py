@@ -4,34 +4,34 @@ import cappa
 import httpx
 from markdownify import markdownify as md
 from nclutils import pp
-from rich.markdown import Markdown
-from rich.table import Table
 
 from . import errors
 from .utilities import strip_last_two_lines
 
 
-def get_mankier_table(input_text: str) -> Table:
-    """Display an individual command's information from mankier.com.
+def _fetch(*, url: str, params: dict[str, str] | None = None) -> httpx.Response:
+    """Request a page from mankier.com, and stop the run if the request fails.
 
     Args:
-        input_text (str): The command to get the information for.
+        url (str): The address to request.
+        params (dict[str, str] | None): The query parameters. Defaults to None.
 
     Returns:
-        Table: A rich Table object.
+        httpx.Response: The successful response.
+
+    Raises:
+        cappa.Exit: If there is an error contacting mankier.com.
     """
-    grid = Table.grid(expand=False, padding=(0, 1))
-    grid.add_column(style="bold")
-    grid.add_column()
+    try:
+        response = httpx.get(url=url, params=params, timeout=15)
+    except Exception as e:
+        raise cappa.Exit(code=1) from e
 
-    description = get_mankier_description(input_text)
-    explanation = get_mankier_explanation(input_text)
+    if response.status_code != 200:  # noqa: PLR2004
+        pp.error(f"Error contacting mankier.com: {response.status_code}")
+        raise cappa.Exit(code=1)
 
-    grid.add_row("Command:", f"[bold]{input_text}[/bold]")
-    grid.add_row("Description:", Markdown(description))
-    grid.add_row("Explanation:", explanation)
-
-    return grid
+    return response
 
 
 def get_mankier_description(input_string: str) -> str:
@@ -47,17 +47,9 @@ def get_mankier_description(input_string: str) -> str:
         cappa.Exit: If there is an error contacting mankier.com.
         errors.MankierCommandNotFoundError: If the command is not found on mankier.com.
     """
-    # Get the command description as markdown
-    url = f"https://www.mankier.com/api/v2/mans/{input_string.split(' ', maxsplit=1)[0]}.1/sections/Description"
+    url = f"https://www.mankier.com/api/v2/mans/{input_string.split(sep=' ', maxsplit=1)[0]}.1/sections/Description"
 
-    try:
-        response = httpx.get(url, timeout=15)
-    except Exception as e:
-        raise cappa.Exit(code=1) from e
-
-    if response.status_code != 200:  # noqa: PLR2004
-        pp.error(f"Error contacting mankier.com: {response.status_code}")
-        raise cappa.Exit(code=1)
+    response = _fetch(url=url)
 
     if "html" not in response.json():
         raise errors.MankierCommandNotFoundError(input_string)
@@ -79,15 +71,6 @@ def get_mankier_explanation(input_string: str) -> str:
         cappa.Exit: If there is an error contacting mankier.com.
     """
     url = "https://www.mankier.com/api/v3/explain/"
-    params = {"q": input_string}
-
-    try:
-        response = httpx.get(url, params=params, timeout=15)
-    except Exception as e:
-        raise cappa.Exit(code=1) from e
-
-    if response.status_code != 200:  # noqa: PLR2004
-        pp.error(f"Error contacting mankier.com: {response.status_code}")
-        raise cappa.Exit(code=1)
+    response = _fetch(url=url, params={"q": input_string})
 
     return strip_last_two_lines(response.text)

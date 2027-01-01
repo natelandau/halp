@@ -4,6 +4,7 @@ import cappa
 import pytest
 
 from halper import constants
+from halper.cli.helpers import NO_CONFIG_FILE_MESSAGE
 from halper.halp import Halp
 
 
@@ -55,4 +56,4 @@ def test_missing_config_stops_a_command(capsys) -> None:
         cappa.invoke(obj=Halp, argv=["list"])
 
     assert exc_info.value.code == 1
-    assert "halp config" in capsys.readouterr().err
+    assert NO_CONFIG_FILE_MESSAGE in capsys.readouterr().err

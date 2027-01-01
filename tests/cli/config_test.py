@@ -5,8 +5,9 @@ import tomllib
 import cappa
 import pytest
 
+from halper.cli.config import CONFIG_CREATED_MESSAGE, EMPTY_CONFIG_CREATED_MESSAGE
 from halper.constants import DEFAULT_CONFIG_PATH
-from halper.halp import Halp
+from halper.halp import EXITING_MESSAGE, Halp
 
 
 @pytest.mark.no_db
@@ -26,7 +27,7 @@ def test_new_default_config(capsys, debug, tmp_path, mocker) -> None:
     output = capsys.readouterr().out
     debug(output, "output")
 
-    assert "configuration created" in output
+    assert EMPTY_CONFIG_CREATED_MESSAGE in output
     assert path_to_config.exists() is True
     # Config should be exact copy of default template
     assert path_to_config.read_text() == DEFAULT_CONFIG_PATH.read_text()
@@ -48,7 +49,7 @@ def test_overwrite_existing_config(capsys, debug, tmp_path, mocker) -> None:
 
     # Then: Verify existing config is replaced with default template
     output = capsys.readouterr().out
-    assert "configuration created" in output
+    assert EMPTY_CONFIG_CREATED_MESSAGE in output
     assert path_to_config.exists() is True
     assert path_to_config.read_text() == DEFAULT_CONFIG_PATH.read_text()
 
@@ -68,7 +69,7 @@ def test_overwrite_existing_config_false(capsys, debug, tmp_path, mocker) -> Non
 
     # Then: Verify original config is preserved and command exits gracefully
     output = capsys.readouterr().out
-    assert "Exiting" in output
+    assert EXITING_MESSAGE in output
     assert path_to_config.exists() is True
     assert path_to_config.read_text() != DEFAULT_CONFIG_PATH.read_text()
 
@@ -103,7 +104,7 @@ def test_new_default_interactive(capsys, debug, tmp_path, mocker) -> None:
     # Then: Verify config file matches default template
     output = capsys.readouterr().out
 
-    assert "Config created successfully" in output
+    assert CONFIG_CREATED_MESSAGE in output
 
     saved = tomllib.loads(path_to_config.read_text())
     assert saved == {

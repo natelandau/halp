@@ -14,10 +14,3 @@ class File(BaseModel):
     def __str__(self) -> str:  # pragma: no cover
         """Return string representation of file."""
         return f"{self.__data__}"
-
-
-class TempFile(BaseModel):
-    """Temporary files model."""
-
-    name = TextField()
-    path = TextField()

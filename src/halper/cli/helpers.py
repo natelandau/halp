@@ -4,11 +4,11 @@ from typing import TypeAlias
 
 import cappa
 from nclutils import pp
-from nclutils.utils import check_python_version
+from peewee import DoesNotExist
 
 from halper import constants
 from halper.config import Config, ConfigError, load_config
-from halper.constants import VERSION, PrintLevel
+from halper.constants import VERSION
 from halper.halp import (
     ConfigCommand,
     Halp,
@@ -21,32 +21,22 @@ from halper.halp import (
 from halper.models import Command
 from halper.utils import db_tables_have_data, init_database
 
+NO_CONFIG_FILE_MESSAGE = "No configuration file found, create one with halp config"
+NO_INDEXED_COMMANDS_MESSAGE = "No indexed commands found in database."
+
 Subcommand: TypeAlias = (
     IndexCommand | SearchCommand | ListCommand | ConfigCommand | UnhideCommand | HideCommand
 )
 
 
 def prepare_subcommand(*, halp: Halp, subcommand: Subcommand) -> None:
-    """Configure output and check the Python version, for a subcommand that needs no settings.
+    """Configure output for a subcommand that needs no settings.
 
     Args:
         halp: The command line arguments that apply to every subcommand.
         subcommand: The subcommand to run.
-
-    Raises:
-        cappa.Exit: Exit with code 1 if the Python version is less than 3.11.
     """
-    pp.configure(
-        verbosity=1
-        if halp.verbosity == PrintLevel.DEBUG
-        else 2
-        if halp.verbosity == PrintLevel.TRACE
-        else 0
-    )
-
-    if not check_python_version(3, 11):
-        pp.error("Python version must be >= 3.11")
-        raise cappa.Exit(code=1)
+    pp.configure(verbosity=halp.verbosity.value)
 
     pp.trace(f"Halper v{VERSION} Trace")
     pp.trace(f"Propagated Args: {halp.__dict__}")
@@ -63,7 +53,7 @@ def _load_user_config() -> Config:
         cappa.Exit: Exit with code 1 if there is no user config file or a setting is invalid.
     """
     if not constants.USER_CONFIG_PATH.exists():
-        pp.error("No configuration file found, create one with halp config")
+        pp.error(NO_CONFIG_FILE_MESSAGE)
         raise cappa.Exit(code=1)
 
     try:
@@ -101,10 +91,42 @@ def initialize_subcommand(
     init_database(current_version=VERSION, db_path=config.db_path)
 
     if require_db_content and not db_tables_have_data([Command]):
-        pp.warning("No indexed commands found in database.")
+        pp.warning(NO_INDEXED_COMMANDS_MESSAGE)
         pp.info(
             "Make sure your configuration file is up to date and run `halp index` to index your commands."
         )
         raise cappa.Exit(code=1)
 
     return config
+
+
+def set_commands_hidden(*, command_ids: list[str], hidden: bool) -> None:
+    """Hide or unhide commands, and print each one that changes.
+
+    Check that every ID is a number before the first change. An ID that is not in the database
+    stops the run, but the commands before it stay changed.
+
+    Args:
+        command_ids: The IDs that the user gave.
+        hidden: True to hide the commands, False to show them again.
+
+    Raises:
+        cappa.Exit: Exit with code 1 if an ID is not an integer or no command has it.
+    """
+    try:
+        database_ids = [int(command_id) for command_id in command_ids]
+    except ValueError as e:
+        pp.error(f"All commands must be integers: {', '.join(command_ids)}")
+        raise cappa.Exit(code=1) from e
+
+    for database_id in database_ids:
+        try:
+            command = Command.get(database_id)
+        except DoesNotExist as e:
+            pp.error(f"Command not found: {database_id}")
+            raise cappa.Exit(code=1) from e
+
+        command.hidden = hidden
+        command.save()
+
+        pp.success(f"{'Hide' if hidden else 'Unhide'} {command.name} (#{command.id})")

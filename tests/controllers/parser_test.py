@@ -5,7 +5,8 @@ import re
 import pytest
 
 from halper.constants import UNCATEGORIZED_NAME, CommandType
-from halper.models import Category, File, Parser
+from halper.controllers import Parser
+from halper.models import Category, File, ParsedCommand
 
 
 def test_parser_instantiation(make_config, fixture_file) -> None:
@@ -76,7 +77,9 @@ def test__categorize_command(
     Category.create(**cat_2)
 
     # Given: Set up a command to test categorization
-    command_to_parse = {"name": "ls", "code": "ls -l", "description": "comment text"}
+    command_to_parse = ParsedCommand(
+        name="ls", code="ls -l", description="comment text", command_type=CommandType.ALIAS
+    )
 
     # Given: Initialize parser with test file
     test_file = fixture_file()
@@ -165,8 +168,8 @@ def test_parser_parse(make_config, fixture_file, file_content, expected):
         assert result == expected
     else:
         # Valid commands should have correct metadata and be linked to file record
-        assert result[0]["code"] == expected[0]["code"]
-        assert result[0]["description"] == expected[0]["description"]
-        assert result[0]["name"] == expected[0]["name"]
-        assert result[0]["file"] == File.get(1)
-        assert result[0]["command_type"] == expected[0]["command_type"]
+        assert result[0].code == expected[0]["code"]
+        assert result[0].description == expected[0]["description"]
+        assert result[0].name == expected[0]["name"]
+        assert result[0].file == File.get(1)
+        assert result[0].command_type == expected[0]["command_type"]

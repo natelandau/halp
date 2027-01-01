@@ -115,7 +115,7 @@ def find_regex_error(text: str) -> str | None:
         str | None: Why the regex cannot compile, or None if it can.
     """
     try:
-        re.compile(text, flags=re.IGNORECASE)
+        re.compile(pattern=text, flags=re.IGNORECASE)
     # A repetition count that is too large raises OverflowError
     except (re.error, OverflowError) as e:
         return str(e)
@@ -274,7 +274,7 @@ def _read_config_files(
             if key in _CONVERTERS:
                 layer[key] = _SourcedValue(value=value, source=str(path))
             elif matches := difflib.get_close_matches(
-                key, _CONVERTERS, n=1, cutoff=_MISSPELLING_SIMILARITY
+                word=key, possibilities=_CONVERTERS, n=1, cutoff=_MISSPELLING_SIMILARITY
             ):
                 warnings.append(
                     f"Unknown setting `{raw_key}` in {path}; did you mean `{matches[0]}`?"
@@ -295,7 +295,7 @@ def _read_environment(environ: Mapping[str, str], errors: list[str]) -> dict[str
         try:
             layer[key] = _SourcedValue(value=parser(text) if parser else text, source=source)
         except _InvalidValueError as e:
-            errors.extend(_describe_problems(e, key=key, source=source))
+            errors.extend(_describe_problems(error=e, key=key, source=source))
     return layer
 
 
@@ -305,7 +305,7 @@ def _convert_all(values: Mapping[str, _SourcedValue], errors: list[str]) -> dict
         try:
             converted[key] = _CONVERTERS[key](sourced.value)
         except _InvalidValueError as e:
-            errors.extend(_describe_problems(e, key=key, source=sourced.source))
+            errors.extend(_describe_problems(error=e, key=key, source=sourced.source))
     return converted
 
 
@@ -340,7 +340,7 @@ def load_config(
     warnings: list[str] = []
     file_layer = _read_config_files(paths=config_paths, errors=errors, warnings=warnings)
     default_layer = {"db_path": _SourcedValue(value=str(constants.DB_PATH), source="default")}
-    values = ChainMap(_read_environment(environ, errors=errors), file_layer, default_layer)
+    values = ChainMap(_read_environment(environ=environ, errors=errors), file_layer, default_layer)
     converted = _convert_all(values=values, errors=errors)
     if not errors:
         errors.extend(

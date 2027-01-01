@@ -23,7 +23,7 @@ def pluralize(noun: str, count: int) -> str:
 def strip_last_two_lines(multiline_string: str) -> str:
     r"""Remove the last two lines from a multiline string.
 
-    Split a multiline string into lines, remove the last two lines, and rejoin the remaining lines. This is particularly useful when processing man pages or command output that contains unwanted footer information or trailing metadata.
+    Split a multiline string into lines, remove the last two lines, and rejoin the remaining lines. Use to drop the footer from the text that mankier.com returns.
 
     Args:
         multiline_string (str): The input string containing multiple lines of text.
@@ -36,17 +36,14 @@ def strip_last_two_lines(multiline_string: str) -> str:
         >>> strip_last_two_lines(text)
         'Line 1\nLine 2'
     """
-    # Split the string into lines
     lines = multiline_string.splitlines()
-
-    # Remove the last line and rejoin the remaining lines
     return "\n".join(lines[:-2])
 
 
 def get_tldr_command() -> sh.Command | None:  # pragma: no cover
     """Get a configured 'tldr' command for displaying command documentation.
 
-    Attempt to locate and configure the tldr command-line tool for displaying simplified man pages. The returned command is pre-configured with the quiet flag (-q) to reduce noise in the output. This function enables integration with the tldr documentation system as a fallback when local command documentation is not available.
+    Attempt to locate and configure the tldr command-line tool for displaying simplified man pages. The returned command is pre-configured with the quiet flag (-q) to reduce noise in the output. Use as a fallback for commands that are not in the index.
 
     Returns:
         sh.Command | None: A configured sh.Command instance for the tldr command if available on the system, None if tldr is not installed or cannot be found.
