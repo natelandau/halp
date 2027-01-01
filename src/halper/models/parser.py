@@ -6,9 +6,9 @@ from pathlib import Path
 from nclutils import pp
 from parsy import ParseError
 
+from halper.config import Config
 from halper.constants import UNCATEGORIZED_NAME
-from halper.utils import settings
-from halper.utils.text_parsers import parse_file
+from halper.utils.text_parsers import file_parser
 
 from .category import Category
 from .file import File
@@ -20,19 +20,21 @@ class Parser:
     This class handles parsing of command files, extracting relevant details like command names, code, and descriptions. It then categorizes these commands based on predefined patterns in the configuration before updating the database with this information.
     """
 
-    def __init__(self, path: Path | str) -> None:
+    def __init__(self, *, path: Path | str, config: Config) -> None:
         """Initialize the parser with a file path.
 
-        Resolve the provided file path and set up the parser to process the file. Initialize
-        the case sensitivity for regex matching based on configuration settings.
+        Resolve the provided file path and set up the parser to process the file. Regexes
+        match in any letter case.
 
         Args:
             path (Path | str): The path of the file to parse.
+            config (Config): The settings that select the commands to keep.
         """
         if isinstance(path, str):
             path = Path(path)
 
         self.path = path.expanduser().resolve()
+        self.config = config
         self.regex_flags = re.IGNORECASE
         self.file = self._fetch_file_record()
 
@@ -99,13 +101,13 @@ class Parser:
             list: A list of dictionaries, each representing a parsed command with its details.
         """
         # Ignore commands that match the ignore regex
-        command_name_ignore_regex = settings.command_name_ignore_regex
+        command_name_ignore_regex = self.config.command_name_ignore_regex
 
         categorized_commands: list[dict] = []
 
         # Parse the file
         try:
-            results = parse_file.many().parse(self.path.read_text())
+            results = file_parser(self.config.comment_placement).many().parse(self.path.read_text())
         except ParseError as e:
             pp.trace(f"No commands found in file {self.path}: {e}")
             return categorized_commands

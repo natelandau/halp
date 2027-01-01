@@ -6,16 +6,15 @@ import pytest
 
 from halper.constants import UNCATEGORIZED_NAME, CommandType
 from halper.models import Category, File, Parser
-from halper.utils import settings
 
 
-def test_parser_instantiation(fixture_file) -> None:
+def test_parser_instantiation(make_config, fixture_file) -> None:
     """Verify that Parser correctly initializes with a file path and creates a database record."""
     # Given: Create a test file
     test_file = fixture_file()
 
     # When: Instantiate a new Parser with the test file
-    parser = Parser(test_file)
+    parser = Parser(path=test_file, config=make_config())
 
     # Then: Verify parser attributes are set correctly
     assert parser.path == test_file
@@ -46,6 +45,7 @@ def test_parser_instantiation(fixture_file) -> None:
     ],
 )
 def test__categorize_command(
+    make_config,
     fixture_file,
     code_regex,
     comment_regex,
@@ -80,7 +80,7 @@ def test__categorize_command(
 
     # Given: Initialize parser with test file
     test_file = fixture_file()
-    p = Parser(test_file)
+    p = Parser(path=test_file, config=make_config())
 
     # When: Categorize the command
     result = p._categorize_command(command_to_parse)
@@ -129,7 +129,7 @@ def test__categorize_command(
         ),
     ],
 )
-def test_parser_parse(mock_config, fixture_file, file_content, expected):
+def test_parser_parse(make_config, fixture_file, file_content, expected):
     """Verify that Parser.parse() correctly extracts and categorizes commands from file content."""
     # Given: Set up test categories and file with command content
     # Create two categories - one that matches 'ls' commands and one empty category
@@ -154,10 +154,9 @@ def test_parser_parse(mock_config, fixture_file, file_content, expected):
 
     # Create test file with provided content and configure to ignore commands starting with '_'
     test_file = fixture_file(file_content)
-    settings.update(mock_config(command_name_ignore_regex="_"))
 
     # When: Parse the file content
-    p = Parser(test_file)
+    p = Parser(path=test_file, config=make_config(command_name_ignore_regex="_"))
     result = p.parse()
 
     # Then: Verify parsed commands match expected output

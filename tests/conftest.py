@@ -8,7 +8,8 @@ from textwrap import dedent
 import pytest
 from peewee import SqliteDatabase
 
-from halper.utils.database import HalpInfo  # isort: skip
+from halper.config import Config
+from halper.constants import CommentPlacement
 from halper.models import (
     Category,
     Command,
@@ -19,6 +20,7 @@ from halper.models import (
     TempCommandCategory,
     TempFile,
 )
+from halper.utils.database import HalpInfo
 
 
 @pytest.fixture
@@ -206,70 +208,33 @@ def mock_db(request) -> SqliteDatabase | None:
         ]
 
         db = SqliteDatabase(":memory:", regexp_function=True)
-        db.bind(models, bind_refs=False, bind_backrefs=False)
-        # Ensure we start with a fresh connection
-        if not db.is_closed():
-            db.close()
+        # Give the models back to the shared connection, so no_db tests never reach this database
+        with db.bind_ctx(models, bind_refs=False, bind_backrefs=False):
+            db.connect()
+            db.create_tables(models)
 
-        db.connect()
-        db.create_tables(models)
-
-        yield db
+            yield db
 
         db.close()
 
 
 @pytest.fixture
-def mock_config(tmp_path):
-    """Create a fixture that provides a mock configuration function for testing.
+def make_config(tmp_path: Path) -> Callable[..., Config]:
+    """Return a function that builds settings in memory, for code that takes them as an argument."""
 
-    Create a function that allows overriding default configuration settings during tests. The returned function accepts keyword arguments to override specific settings while preserving defaults for unspecified values. This enables testing configuration-dependent functionality in isolation without modifying actual config files.
-
-    The mock config function handles common settings like file globs, comment placement, and regex patterns. All overridden values are converted to uppercase to match the expected configuration format.
-
-    Returns:
-        Callable[[**kwargs], dict[str, Any]]: A function that accepts arbitrary keyword arguments and returns a dictionary containing the merged configuration settings. The returned dict has uppercase keys and preserves default values for any unspecified settings.
-
-    Example:
-        def test_search_command(mock_config):
-
-            # Override file globs while keeping other defaults
-            settings.update(mock_config(file_globs=["*.py"]))
-            with pytest.raises(cappa.Exit):
-                cappa.invoke(obj=Halp, argv=["-vv", "search", "func2"])
-    """
-
-    def _inner(**kwargs):
-        """Create a configuration dictionary by merging provided overrides with default settings.
-
-        Takes arbitrary configuration overrides and merges them with default settings, converting keys to uppercase to match the expected format. This inner function enables test-specific configuration by allowing selective override of settings while maintaining defaults for unspecified values.
-
-        Args:
-            **kwargs: Configuration key-value pairs to override.
-
-        Returns:
-            dict[str, Any]: Configuration dictionary with uppercase keys containing merged default and override values
-        """
-        stub_settings = {
-            "COMMAND_NAME_IGNORE_REGEX": "",
-            "COMMENT_PLACEMENT": "best",
-            "FILE_EXCLUDE_REGEX": "",
-            "FILE_GLOBS": [],
-            "CATEGORIES": {},
-            "DB_PATH": ":memory:",
+    def _make(**overrides: object) -> Config:
+        """Build the settings, with `overrides` in place of the defaults."""
+        defaults = {
+            "file_globs": (),
+            "file_exclude_regex": "",
+            "command_name_ignore_regex": "",
+            "comment_placement": CommentPlacement.BEST,
+            "categories": (),
+            "db_path": tmp_path / "halp.sqlite",
         }
+        return Config(**(defaults | overrides))
 
-        override_data = {key: value for key, value in kwargs.items() if value is not None}
-
-        for key, value in override_data.items():
-            # Convert key to uppercase to match stub_settings format
-            upper_key = key.upper()
-            if upper_key in stub_settings:
-                stub_settings[upper_key] = value
-
-        return stub_settings
-
-    return _inner
+    return _make
 
 
 @pytest.fixture

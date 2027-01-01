@@ -1,5 +1,6 @@
 """Config subcommand."""
 
+import json
 import re
 from pathlib import Path
 
@@ -10,10 +11,12 @@ from rich.markdown import Markdown
 from rich.panel import Panel
 from rich.prompt import Confirm, Prompt
 
-from halper.constants import DEFAULT_CONFIG_PATH, USER_CONFIG_PATH
+from halper import constants
+from halper.config import find_regex_error
+from halper.constants import DEFAULT_CONFIG_PATH
 from halper.halp import ConfigCommand, Halp
 
-from .helpers import initialize_subcommand
+from .helpers import prepare_subcommand
 
 
 def get_file_glob() -> str:
@@ -45,6 +48,23 @@ def get_file_glob() -> str:
             continue
 
         return f"{path_to_check}{'/' if add_slash else ''}{''.join(split_path[1:])}"
+
+
+def get_regex(prompt: str) -> str:
+    """Prompt until the user gives a regex that compiles, so the saved config file can load.
+
+    Args:
+        prompt: The text that asks for the regex.
+
+    Returns:
+        str: The regex, or an empty string if the user gave none.
+    """
+    while True:
+        text = Prompt.ask(prompt)
+        error = find_regex_error(text)
+        if error is None:
+            return text
+        pp.error(f"'{text}' is invalid; expected a valid regex ({error})")
 
 
 def display_section_panel(title: str, content: str, width: int = 100) -> None:
@@ -100,14 +120,14 @@ You can use globs to match files. For example, `~/.config/dotfiles/**/*.sh` will
         "Exclude files",
         "[bold]If you added a glob pattern, you can add a regex of files to exclude from the indexer.[/bold]\n[dim]Leave blank if not needed.[/dim]",
     )
-    file_exclude_regex = Prompt.ask("Regex of files to exclude")
+    file_exclude_regex = get_regex("Regex of files to exclude")
 
     # Exclude commands section
     display_section_panel(
         "Exclude commands",
         "[bold]If there are specific commands within your indexed files that you want to exclude, write a regex to exclude them here.[/bold]\n[dim]Leave blank if not needed.[/dim]",
     )
-    command_name_ignore_regex = Prompt.ask("Regex of commands to exclude")
+    command_name_ignore_regex = get_regex("Regex of commands to exclude")
 
     # Comment placement section
     display_section_panel(
@@ -134,46 +154,61 @@ You can use globs to match files. For example, `~/.config/dotfiles/**/*.sh` will
     return file_globs, file_exclude_regex, command_name_ignore_regex, comment_placement
 
 
-def update_config_file(
+def _render_toml_string(text: str) -> str:
+    """Render text as TOML, in single quotes when possible so regex backslashes stay readable."""
+    if "'" not in text and text.isprintable():
+        return f"'{text}'"
+    # JSON leaves the delete character as it is, but TOML does not accept it
+    return json.dumps(text, ensure_ascii=False).replace("\x7f", "\\u007f")
+
+
+def render_settings(
+    *,
     file_globs: list[str],
     file_exclude_regex: str,
     command_name_ignore_regex: str,
     comment_placement: str,
-) -> None:
-    """Update configuration file with new user-provided values using regex substitution.
-
-    Replace existing configuration values in the TOML file with new values provided by the user. Uses regex patterns to find and replace specific configuration keys while preserving the file structure.
+) -> dict[str, str]:
+    """Render the user's answers as lines of TOML, to preview them and to save them.
 
     Args:
-        file_globs (list[str]): List of file glob patterns pointing to files that should be indexed
-        file_exclude_regex (str): Regex pattern for excluding files from being indexed
-        command_name_ignore_regex (str): Regex pattern for excluding specific commands from being indexed
-        comment_placement (str): How to parse command descriptions ("best", "above", or "inline")
+        file_globs: Paths or globs of the files to index.
+        file_exclude_regex: Regex for files to leave out of the index.
+        command_name_ignore_regex: Regex for command names to leave out of the index.
+        comment_placement: Where comments that describe commands are.
 
-    Note:
-        This function modifies the USER_CONFIG_PATH file in place. The regex patterns are case-insensitive to handle variations in the TOML file format. Use this function after collecting new configuration values to persist them to disk.
+    Returns:
+        dict[str, str]: A `NAME = VALUE` line for each setting name.
     """
-    text = USER_CONFIG_PATH.read_text()
-    text = re.sub(r"file_globs += +\[.*\]", f"file_globs = {file_globs}", text, flags=re.IGNORECASE)
-    text = re.sub(
-        r"file_exclude_regex += +''",
-        f"file_exclude_regex = '{file_exclude_regex}'",
-        text,
-        flags=re.IGNORECASE,
-    )
-    text = re.sub(
-        r"command_name_ignore_regex += +''",
-        f"command_name_ignore_regex = '{command_name_ignore_regex}'",
-        text,
-        flags=re.IGNORECASE,
-    )
-    text = re.sub(
-        r'comment_placement += +"BEST"',
-        f'comment_placement = "{comment_placement}"',
-        text,
-        flags=re.IGNORECASE,
-    )
-    USER_CONFIG_PATH.write_text(text)
+    globs = ", ".join(_render_toml_string(file_glob) for file_glob in file_globs)
+    values = {
+        "file_globs": f"[{globs}]",
+        "file_exclude_regex": _render_toml_string(file_exclude_regex),
+        "command_name_ignore_regex": _render_toml_string(command_name_ignore_regex),
+        "comment_placement": _render_toml_string(comment_placement),
+    }
+    return {name: f"{name} = {value}" for name, value in values.items()}
+
+
+def update_config_file(setting_lines: dict[str, str]) -> None:
+    """Save settings to the user's config file, and keep its comments.
+
+    Args:
+        setting_lines: The new line for each setting name, from `render_settings`.
+
+    Raises:
+        ValueError: If the file does not have exactly one line for a setting.
+    """
+    text = constants.USER_CONFIG_PATH.read_text(encoding="utf-8")
+    for name, line in setting_lines.items():
+        # A function keeps backslashes in the user's regex from being read as escapes
+        text, count = re.subn(
+            rf"^{name}\s*=.*$", lambda _, line=line: line, text, flags=re.MULTILINE
+        )
+        if count != 1:
+            msg = f"Found {count} lines for `{name}` in {constants.USER_CONFIG_PATH}; expected 1"
+            raise ValueError(msg)
+    constants.USER_CONFIG_PATH.write_text(text, encoding="utf-8")
 
 
 def config_command(halp: Halp, cmd: ConfigCommand) -> None:
@@ -191,55 +226,49 @@ def config_command(halp: Halp, cmd: ConfigCommand) -> None:
     Note:
         Use this command to set up halp for first time use or to reconfigure settings. The interactive mode provides helpful explanations and validation, while non-interactive mode creates an empty config file that can be manually edited.
     """
-    initialize_subcommand(
-        halp=halp, subcommand=cmd, require_db_content=False, require_config=False, no_db=True
-    )
+    # Load no settings, so this command can replace a config file that is broken
+    prepare_subcommand(halp=halp, subcommand=cmd)
 
-    if USER_CONFIG_PATH.exists() and not Confirm.ask(
-        f"Configuration file already exists: {USER_CONFIG_PATH}\nOverwrite?"
+    if constants.USER_CONFIG_PATH.exists() and not Confirm.ask(
+        f"Configuration file already exists: {constants.USER_CONFIG_PATH}\nOverwrite?"
     ):
         pp.info("Exiting...")
         raise cappa.Exit(code=0)
 
     # Handle non-interactive mode
     if not cmd.interactive:
-        USER_CONFIG_PATH.parent.mkdir(parents=True, exist_ok=True)
-        copy_file(DEFAULT_CONFIG_PATH, USER_CONFIG_PATH)
-        pp.info(f":rocket: Empty configuration created. Edit before continuing: {USER_CONFIG_PATH}")
+        constants.USER_CONFIG_PATH.parent.mkdir(parents=True, exist_ok=True)
+        copy_file(DEFAULT_CONFIG_PATH, constants.USER_CONFIG_PATH)
+        pp.info(
+            f":rocket: Empty configuration created. Edit before continuing: {constants.USER_CONFIG_PATH}"
+        )
         raise cappa.Exit(code=0)
 
     pp.header("Create new configuration file")
     try:
-        # Get all config inputs
         file_globs, file_exclude_regex, command_name_ignore_regex, comment_placement = (
             get_config_input()
         )
-
-        # Display final configuration
-        display_section_panel(
-            "Completed Configuration",
-            f"""
-```toml
-file_globs = {file_globs}
-file_exclude_regex = '{file_exclude_regex}'
-command_name_ignore_regex = '{command_name_ignore_regex}'
-comment_placement = "{comment_placement}"
-```
-""",
+        setting_lines = render_settings(
+            file_globs=file_globs,
+            file_exclude_regex=file_exclude_regex,
+            command_name_ignore_regex=command_name_ignore_regex,
+            comment_placement=comment_placement,
         )
+
+        preview = "\n".join(setting_lines.values())
+        display_section_panel("Completed Configuration", f"```toml\n{preview}\n```")
 
         if not Confirm.ask("Save configuration?"):
             pp.info("Exiting...")
             raise cappa.Exit(code=0)
 
         # Create and update config file
-        USER_CONFIG_PATH.parent.mkdir(parents=True, exist_ok=True)
-        copy_file(DEFAULT_CONFIG_PATH, USER_CONFIG_PATH, console=pp.console())
-        update_config_file(
-            file_globs, file_exclude_regex, command_name_ignore_regex, comment_placement
-        )
+        constants.USER_CONFIG_PATH.parent.mkdir(parents=True, exist_ok=True)
+        copy_file(DEFAULT_CONFIG_PATH, constants.USER_CONFIG_PATH, console=pp.console())
+        update_config_file(setting_lines)
 
-        pp.info(f"\n:rocket: Config created successfully: {USER_CONFIG_PATH}")
+        pp.info(f"\n:rocket: Config created successfully: {constants.USER_CONFIG_PATH}")
         raise cappa.Exit(code=0)
 
     except KeyboardInterrupt as e:

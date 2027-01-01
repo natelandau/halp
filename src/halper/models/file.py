@@ -1,11 +1,11 @@
 """Representation of a file."""
 
-from peewee import Model, SqliteDatabase, TextField
+from peewee import TextField
 
-from halper.utils import settings
+from .connection import BaseModel
 
 
-class File(Model):
+class File(BaseModel):
     """Files model."""
 
     name = TextField()
@@ -15,19 +15,9 @@ class File(Model):
         """Return string representation of file."""
         return f"{self.__data__}"
 
-    class Meta:
-        """Meta class for base model."""
 
-        database = SqliteDatabase(settings.db_path, regexp_function=True)
-
-
-class TempFile(Model):
+class TempFile(BaseModel):
     """Temporary files model."""
 
     name = TextField()
     path = TextField()
-
-    class Meta:
-        """Meta class for base model."""
-
-        database = SqliteDatabase(settings.db_path, regexp_function=True)

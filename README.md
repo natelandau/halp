@@ -131,7 +131,7 @@ Halp uses the [XDG specification](https://specifications.freedesktop.org/basedir
 
 ## Configuration
 
-On first run, a TOML configuration file will be created for you.
+To create a TOML configuration file, run `halp config`.
 
 IMPORTANT: You must add at least one path to the `file_globs` list and then run `halp index`. Otherwise, no commands will be indexed.
 
@@ -143,13 +143,29 @@ file_globs                = []              # Absolute path globs to files to pa
 
 [categories] # Commands are matched against these categories
     [categories.example]
-        name = "" # The name of the category
+        name = "example" # The name of the category
         code_regex    = '' # Regex to match within the code
         comment_regex = '' # Regex to match a comment on the same line as an alias/function definition or a comment on the first line of a function
         description   = "" # The description of this category
         command_name_regex    = '' # Regex to match the name of the command
         path_regex    = '' # Regex to match the path of the file
 ```
+
+Each category must have a `name` that no other category uses. All other category settings are optional.
+
+If a setting is not valid, halp shows the name of the setting and the values that it accepts, then stops. To replace a broken configuration file, run `halp config`.
+
+### Environment variables
+
+An environment variable overrides the same setting in the configuration file. The name of the variable is `HALP_` and the name of the setting in uppercase. For example, this command indexes one file and ignores the `file_globs` list in the configuration file:
+
+```bash
+HALP_FILE_GLOBS="~/.bashrc" halp index
+```
+
+> **CAUTION:** This command removes the commands in all other files from the index. If you hid any of those commands, a later `halp index` shows them again.
+
+To give more than one path in `HALP_FILE_GLOBS`, put a comma between the paths.
 
 ### How halp finds descriptions for commands
 

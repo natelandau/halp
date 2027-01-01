@@ -1,22 +1,22 @@
 """Test the config subcommand."""
 
+import tomllib
+
 import cappa
 import pytest
 
 from halper.constants import DEFAULT_CONFIG_PATH
 from halper.halp import Halp
-from halper.utils import settings
 
 
 @pytest.mark.no_db
-def test_new_default_config(mock_config, capsys, debug, tmp_path, mocker) -> None:
+def test_new_default_config(capsys, debug, tmp_path, mocker) -> None:
     """Verify that config command creates a new default configuration file in non-interactive mode."""
     # Given: Configure a clean temporary directory for the config file
     path_to_config = tmp_path / "halp.toml"
-    mocker.patch("halper.cli.config.USER_CONFIG_PATH", path_to_config)
+    mocker.patch("halper.constants.USER_CONFIG_PATH", path_to_config)
     # Ensure starting with no existing config
     assert path_to_config.exists() is False
-    settings.update(mock_config())
 
     # When: Run config command without --interactive flag
     with pytest.raises(cappa.Exit):
@@ -33,15 +33,14 @@ def test_new_default_config(mock_config, capsys, debug, tmp_path, mocker) -> Non
 
 
 @pytest.mark.no_db
-def test_overwrite_existing_config(mock_config, capsys, debug, tmp_path, mocker) -> None:
+def test_overwrite_existing_config(capsys, debug, tmp_path, mocker) -> None:
     """Verify that config command overwrites existing configuration file when user confirms."""
     # Given: An existing config file and user confirmation to overwrite
     path_to_config = tmp_path / "halp.toml"
-    mocker.patch("halper.cli.config.USER_CONFIG_PATH", path_to_config)
+    mocker.patch("halper.constants.USER_CONFIG_PATH", path_to_config)
     mocker.patch("halper.cli.config.Confirm.ask", return_value=True)
     path_to_config.touch()
     assert path_to_config.exists() is True
-    settings.update(mock_config())
 
     # When: Run config command in non-interactive mode
     with pytest.raises(cappa.Exit):
@@ -54,15 +53,14 @@ def test_overwrite_existing_config(mock_config, capsys, debug, tmp_path, mocker)
     assert path_to_config.read_text() == DEFAULT_CONFIG_PATH.read_text()
 
 
-def test_overwrite_existing_config_false(mock_config, capsys, debug, tmp_path, mocker) -> None:
+def test_overwrite_existing_config_false(capsys, debug, tmp_path, mocker) -> None:
     """Verify that config command preserves existing config file when user declines overwrite."""
     # Given: Set up existing config file and mock user declining overwrite
     path_to_config = tmp_path / "halp.toml"
-    mocker.patch("halper.cli.config.USER_CONFIG_PATH", path_to_config)
+    mocker.patch("halper.constants.USER_CONFIG_PATH", path_to_config)
     mocker.patch("halper.cli.config.Confirm.ask", return_value=False)
     path_to_config.touch()
     assert path_to_config.exists() is True
-    settings.update(mock_config())
 
     # When: Run config command which prompts for overwrite
     with pytest.raises(cappa.Exit):
@@ -76,18 +74,20 @@ def test_overwrite_existing_config_false(mock_config, capsys, debug, tmp_path, m
 
 
 @pytest.mark.no_db
-def test_new_default_interactive(mock_config, capsys, debug, tmp_path, mocker) -> None:
+def test_new_default_interactive(capsys, debug, tmp_path, mocker) -> None:
     """Verify that config command creates a new default configuration file in non-interactive mode."""
     # Given: Configure a clean temporary directory for the config file
     path_to_config = tmp_path / "halp.toml"
-    mocker.patch("halper.cli.config.USER_CONFIG_PATH", path_to_config)
+    mocker.patch("halper.constants.USER_CONFIG_PATH", path_to_config)
 
-    # First prompt for the file glob
+    # The invalid regex "[" makes the command ask for the regex again
     path_to_dotfile = tmp_path / "dotfiles.sh"
     path_to_dotfile.touch()
+    # An arrow key or the delete key can put control characters in an answer
+    file_glob = f"{path_to_dotfile}*\x1b[D\x7f"
     mocker.patch(
         "halper.cli.config.Prompt.ask",
-        side_effect=[str(path_to_dotfile), "exclude_regex", "command_ignore_regex", "best"],
+        side_effect=[file_glob, "[", r"\.git/", r"^it's_\d", "above"],
     )
 
     # Final saving of the config
@@ -95,7 +95,6 @@ def test_new_default_interactive(mock_config, capsys, debug, tmp_path, mocker) -
 
     # Ensure starting with no existing config
     assert path_to_config.exists() is False
-    settings.update(mock_config())
 
     # When: Run config command without --interactive flag
     with pytest.raises(cappa.Exit):
@@ -104,18 +103,26 @@ def test_new_default_interactive(mock_config, capsys, debug, tmp_path, mocker) -
     # Then: Verify config file matches default template
     output = capsys.readouterr().out
 
-    # debug(output)
-
     assert "Config created successfully" in output
 
-    lines_to_check = [
-        "dotfiles.sh']",
-        "file_exclude_regex = 'exclude_regex'",
-        "command_name_ignore_regex = 'command_ignore_regex'",
-        'comment_placement = "best"',
-    ]
-    file_contents = path_to_config.read_text()
-    for line in lines_to_check:
-        assert line in file_contents
+    saved = tomllib.loads(path_to_config.read_text())
+    assert saved == {
+        "file_globs": [file_glob],
+        "file_exclude_regex": r"\.git/",
+        "command_name_ignore_regex": r"^it's_\d",
+        "comment_placement": "above",
+        "categories": {},
+    }
 
-    # debug(path_to_config.read_text(), "config_file")
+
+def test_config_replaces_a_broken_file(mocker, write_user_config) -> None:
+    """Verify the config command replaces a config file that no other command can load."""
+    config_path = write_user_config()
+    config_path.write_text("file_globs = [")
+    mocker.patch("halper.cli.config.Confirm.ask", return_value=True)
+
+    with pytest.raises(cappa.Exit) as exc_info:
+        cappa.invoke(obj=Halp, argv=["config"])
+
+    assert exc_info.value.code == 0
+    assert config_path.read_text() == DEFAULT_CONFIG_PATH.read_text()

@@ -6,14 +6,10 @@ import cappa
 import pytest
 
 from halper.halp import Halp
-from halper.utils import settings
 
 
-def test_list_default(mock_config, capsys, populate_db, debug) -> None:
+def test_list_default(capsys, populate_db, debug) -> None:
     """Verify that list command displays all non-hidden commands with default formatting."""
-    # Given: Configure test environment with populated database
-    settings.update(mock_config())
-
     # When: Execute list command without flags
     with pytest.raises(cappa.Exit):
         cappa.invoke(obj=Halp, argv=["list"])
@@ -29,11 +25,8 @@ def test_list_default(mock_config, capsys, populate_db, debug) -> None:
     assert "Alias" not in output
 
 
-def test_list_short(mock_config, capsys, populate_db, debug) -> None:
+def test_list_short(capsys, populate_db, debug) -> None:
     """Verify that list command displays minimal output in short format."""
-    # Given: Configure test environment with populated database
-    settings.update(mock_config())
-
     # When: Execute list command with short flag
     with pytest.raises(cappa.Exit):
         cappa.invoke(obj=Halp, argv=["list", "--short"])
@@ -49,11 +42,8 @@ def test_list_short(mock_config, capsys, populate_db, debug) -> None:
     assert "Alias" not in output
 
 
-def test_list_default_full(mock_config, capsys, populate_db, debug) -> None:
+def test_list_default_full(capsys, populate_db, debug) -> None:
     """Verify that list command displays all available columns in full format."""
-    # Given: Configure test environment with populated database
-    settings.update(mock_config())
-
     # When: Execute list command with full flag
     with pytest.raises(cappa.Exit):
         cappa.invoke(obj=Halp, argv=["list", "--full"])
@@ -69,11 +59,8 @@ def test_list_default_full(mock_config, capsys, populate_db, debug) -> None:
     assert "Alias" in output
 
 
-def test_list_hidden_commands(mock_config, capsys, populate_db, debug) -> None:
+def test_list_hidden_commands(capsys, populate_db, debug) -> None:
     """Verify that list command displays only hidden commands when requested."""
-    # Given: Configure test environment with populated database containing hidden commands
-    settings.update(mock_config())
-
     # When: Execute list command with hidden flag
     with pytest.raises(cappa.Exit):
         cappa.invoke(obj=Halp, argv=["list", "--hidden"])
@@ -84,11 +71,8 @@ def test_list_hidden_commands(mock_config, capsys, populate_db, debug) -> None:
     assert "alias4" in output
 
 
-def test_list_no_commands(mock_config, capsys, debug) -> None:
+def test_list_no_commands(capsys, debug) -> None:
     """Verify that list command handles empty database gracefully."""
-    # Given: Configure test environment with empty database
-    settings.update(mock_config())
-
     # When: Execute list command
     with pytest.raises(cappa.Exit):
         cappa.invoke(obj=Halp, argv=["list"])
@@ -98,11 +82,8 @@ def test_list_no_commands(mock_config, capsys, debug) -> None:
     assert "No indexed commands found in database" in output
 
 
-def test_list_category_not_found(mock_config, capsys, populate_db, debug) -> None:
+def test_list_category_not_found(capsys, populate_db, debug) -> None:
     """Verify that list command handles non-existent category searches appropriately."""
-    # Given: Configure test environment with populated database
-    settings.update(mock_config())
-
     # When: Search for non-existent category
     with pytest.raises(cappa.Exit):
         cappa.invoke(obj=Halp, argv=["list", "category1"])
@@ -112,11 +93,8 @@ def test_list_category_not_found(mock_config, capsys, populate_db, debug) -> Non
     assert "No category found matching: 'category1'" in output
 
 
-def test_list_single_category(mock_config, capsys, populate_db, debug) -> None:
+def test_list_single_category(capsys, populate_db, debug) -> None:
     """Verify that list command filters commands by exact category match."""
-    # Given: Configure test environment with populated database
-    settings.update(mock_config())
-
     # When: Search for specific category
     with pytest.raises(cappa.Exit):
         cappa.invoke(obj=Halp, argv=["list", "cat1"])
@@ -131,11 +109,8 @@ def test_list_single_category(mock_config, capsys, populate_db, debug) -> None:
     assert "cat2" not in output
 
 
-def test_list_single_category_short(mock_config, capsys, populate_db, debug) -> None:
+def test_list_single_category_short(capsys, populate_db, debug) -> None:
     """Verify that list command displays commands in short format when filtering by exact category match."""
-    # Given: Configure test environment with populated database
-    settings.update(mock_config())
-
     # When: List commands from category 'cat1' in short format
     with pytest.raises(cappa.Exit):
         cappa.invoke(obj=Halp, argv=["list", "--short", "cat1"])
@@ -149,11 +124,8 @@ def test_list_single_category_short(mock_config, capsys, populate_db, debug) -> 
     assert "cat2" not in output  # Other categories are filtered out
 
 
-def test_list_multiple_category(mock_config, capsys, populate_db, debug) -> None:
+def test_list_multiple_category(capsys, populate_db, debug) -> None:
     """Verify that list command filters commands by partial category match."""
-    # Given: Configure test environment with populated database
-    settings.update(mock_config())
-
     # When: Search with partial category name
     with pytest.raises(cappa.Exit):
         cappa.invoke(obj=Halp, argv=["list", "cat"])
@@ -169,11 +141,8 @@ def test_list_multiple_category(mock_config, capsys, populate_db, debug) -> None
     assert "cat2" in output
 
 
-def test_list_categories(mock_config, capsys, populate_db, debug) -> None:
+def test_list_categories(capsys, populate_db, debug) -> None:
     """Verify that list command displays category summary statistics."""
-    # Given: Configure test environment with populated database
-    settings.update(mock_config())
-
     # When: Request category listing
     with pytest.raises(cappa.Exit):
         cappa.invoke(obj=Halp, argv=["list", "--cats"])
@@ -185,11 +154,8 @@ def test_list_categories(mock_config, capsys, populate_db, debug) -> None:
     assert re.search(r"cat2 +4", output)
 
 
-def test_list_hidden_commands_in_category(mock_config, capsys, populate_db, debug) -> None:
+def test_list_hidden_commands_in_category(capsys, populate_db, debug) -> None:
     """Verify that hidden commands are displayed when filtering by category."""
-    # Given: Configure test environment with populated database containing hidden commands
-    settings.update(mock_config())
-
     # When: List hidden commands across matching categories
     with pytest.raises(cappa.Exit):
         cappa.invoke(obj=Halp, argv=["list", "--hidden", "cat"])
