@@ -48,7 +48,7 @@ def initialize_subcommand(
         no_db (bool, optional): If True, do not initialize the database. Defaults to False.
 
     Raises:
-        cappa.Exit: Exit with code 1 if Python version is < 3.10 or if database content is required but missing
+        cappa.Exit: Exit with code 1 if Python version is < 3.11 or if database content is required but missing
 
     Note:
         When require_db_content is True, this function will check if commands have been indexed and provide guidance to run the index command if needed. This is useful for subcommands that depend on having commands in the database to function.
@@ -62,8 +62,8 @@ def initialize_subcommand(
     )
     validate_settings()
 
-    if not check_python_version(3, 10):
-        pp.error("Python version must be >= 3.10")
+    if not check_python_version(3, 11):
+        pp.error("Python version must be >= 3.11")
         raise cappa.Exit(code=1)
 
     if require_config and not USER_CONFIG_PATH.exists():
