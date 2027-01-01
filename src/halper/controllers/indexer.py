@@ -77,7 +77,8 @@ class Indexer:
         if not files:
             raise errors.NoFilesFoundError
 
-        for file in files:
+        # A symlink and its target are one file, and so are two globs that match the same path
+        for file in dict.fromkeys(file.resolve() for file in files):
             File.get_or_create(name=file.name, path=file)
 
     def _add_categories(self) -> None:

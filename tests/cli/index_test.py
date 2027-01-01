@@ -366,3 +366,19 @@ def test_index_reports_file_beside_home_folder(
     assert exc_info.value.code == 0
     assert str(folder / "a.sh") in output
     assert "~" not in output
+
+
+def test_index_adds_file_once_when_symlink_also_matches(tmp_path, write_user_config) -> None:
+    """Verify a file's commands are indexed once when its path and a symlink to it both match."""
+    dotfile = tmp_path / "aliases.sh"
+    dotfile.write_text("alias brew='make coffee'\n")
+    symlink = tmp_path / "link.sh"
+    symlink.symlink_to(dotfile)
+    write_user_config(file_globs=[str(symlink), str(dotfile)])
+
+    with pytest.raises(cappa.Exit) as exc_info:
+        cappa.invoke(obj=Halp, argv=["index"])
+
+    assert exc_info.value.code == 0
+    assert [command.name for command in Command.select()] == ["brew"]
+    assert [file.path for file in File.select()] == [str(dotfile.resolve())]
