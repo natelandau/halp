@@ -237,7 +237,6 @@ def config_command(halp: Halp, cmd: ConfigCommand) -> None:
 
     # Handle non-interactive mode
     if not cmd.interactive:
-        constants.USER_CONFIG_PATH.parent.mkdir(parents=True, exist_ok=True)
         copy_file(DEFAULT_CONFIG_PATH, constants.USER_CONFIG_PATH)
         pp.info(
             f":rocket: Empty configuration created. Edit before continuing: {constants.USER_CONFIG_PATH}"
@@ -264,7 +263,6 @@ def config_command(halp: Halp, cmd: ConfigCommand) -> None:
             raise cappa.Exit(code=0)
 
         # Create and update config file
-        constants.USER_CONFIG_PATH.parent.mkdir(parents=True, exist_ok=True)
         copy_file(DEFAULT_CONFIG_PATH, constants.USER_CONFIG_PATH, console=pp.console())
         update_config_file(setting_lines)
 

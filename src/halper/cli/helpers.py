@@ -7,7 +7,7 @@ from nclutils import pp
 
 from halper import constants
 from halper.config import Config, ConfigError, load_config
-from halper.constants import VERSION, PrintLevel
+from halper.constants import VERSION
 from halper.halp import (
     ConfigCommand,
     Halp,
@@ -32,13 +32,7 @@ def prepare_subcommand(*, halp: Halp, subcommand: Subcommand) -> None:
         halp: The command line arguments that apply to every subcommand.
         subcommand: The subcommand to run.
     """
-    pp.configure(
-        verbosity=1
-        if halp.verbosity == PrintLevel.DEBUG
-        else 2
-        if halp.verbosity == PrintLevel.TRACE
-        else 0
-    )
+    pp.configure(verbosity=halp.verbosity.value)
 
     pp.trace(f"Halper v{VERSION} Trace")
     pp.trace(f"Propagated Args: {halp.__dict__}")

@@ -36,17 +36,14 @@ def search_command(halp: Halp, cmd: SearchCommand) -> None:
         except errors.MankierCommandNotFoundError:
             (cmd.input_string) = cmd.input_string.split(" ")[0]
 
-    search_field = Command.name if not cmd.search_code else Command.code
+    if cmd.regex or cmd.search_code:
+        search_field = Command.code if cmd.search_code else Command.name
+        is_match = fn.REGEXP(cmd.input_string, search_field)
+    else:
+        is_match = Command.name == cmd.input_string
 
     try:
-        if not cmd.regex and not cmd.search_code:
-            db_commands = Command.select().where(
-                Command.name == cmd.input_string, Command.hidden == cmd.show_hidden
-            )
-        else:
-            db_commands = Command.select().where(
-                fn.REGEXP(cmd.input_string, search_field), Command.hidden == cmd.show_hidden
-            )
+        db_commands = Command.select().where(is_match, Command.hidden == cmd.show_hidden)
     except PeeweeException as e:
         pp.error(f"Error accessing the database: {e}")
         raise cappa.Exit(code=1) from e

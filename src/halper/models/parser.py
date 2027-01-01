@@ -82,20 +82,19 @@ class Parser:
         Returns:
             list[Category]: A list of categories that the command belongs to.
         """
-        matched_categories: list[Category] = []
-        categories = Category.select()
-
-        for cat in categories:
-            for pattern, text in [
-                (cat.code_regex, result["code"]),
-                (cat.comment_regex, result["description"]),
-                (cat.command_name_regex, result["name"]),
-                (cat.path_regex, str(self.path)),
-            ]:
-                if pattern and text and re.search(pattern, text, flags=self.regex_flags):
-                    matched_categories.append(cat)
-                    break
-
+        matched_categories = [
+            category
+            for category in Category.select()
+            if any(
+                pattern and text and re.search(pattern, text, flags=self.regex_flags)
+                for pattern, text in (
+                    (category.code_regex, result["code"]),
+                    (category.comment_regex, result["description"]),
+                    (category.command_name_regex, result["name"]),
+                    (category.path_regex, str(self.path)),
+                )
+            )
+        ]
         if matched_categories:
             return matched_categories
 

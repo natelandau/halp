@@ -63,9 +63,6 @@ class Indexer:
 
             found_files = glob.glob(glob_path, recursive=True)  # noqa: PTH207
 
-            if not found_files:
-                self.result.glob_paths[user_glob] = 0
-                continue
             files.extend([Path(x) for x in found_files])
             self.result.glob_paths[user_glob] = len(found_files)
         files = [

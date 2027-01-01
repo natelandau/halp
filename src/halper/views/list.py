@@ -45,7 +45,7 @@ def command_table_view(
         commands (list[Command]): List of Command objects to display
         title (str, optional): Title text for the table. Defaults to "".
         show_categories (bool, optional): Show category column. Defaults to False.
-        show_hidden (bool, optional): Show hidden commands. Defaults to False.
+        show_hidden (bool, optional): Show the ID column, which unhiding a command needs. Defaults to False.
         full_output (bool, optional): Show all available columns. Defaults to False.
 
     Returns:
@@ -56,8 +56,7 @@ def command_table_view(
     - Categories view adds category column
     - Full view shows all columns including type, ID and file path
     """
-    commands_to_display = [c for c in commands if c.hidden == show_hidden]
-    if not commands_to_display:
+    if not commands:
         return None
 
     table = Table(
@@ -65,7 +64,7 @@ def command_table_view(
         expand=False,
         show_header=True,
         title=title or None,
-        caption=f"{len(commands_to_display)} {pluralize('command', len(commands_to_display))}",
+        caption=f"{len(commands)} {pluralize('command', len(commands))}",
         caption_justify="right",
     )
     columns = [
@@ -82,7 +81,7 @@ def command_table_view(
         if display:
             table.add_column(name, style=style)
 
-    for c in commands_to_display:
+    for c in commands:
         description = (
             c.escaped_desc
             if c.description
