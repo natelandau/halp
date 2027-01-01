@@ -122,6 +122,8 @@
             "DOC501",
             "PLR0912",
             "PLR0913",
+        ], "tests/conftest.py" = [
+            "E402", # halper must load after the home folder is redirected
         ], "tests/*.py" = [
             "A002",
             "A003",
