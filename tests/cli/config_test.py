@@ -80,12 +80,14 @@ def test_new_default_interactive(capsys, debug, tmp_path, mocker) -> None:
     path_to_config = tmp_path / "halp.toml"
     mocker.patch("halper.constants.USER_CONFIG_PATH", path_to_config)
 
-    # First prompt for the file glob
+    # The invalid regex "[" makes the command ask for the regex again
     path_to_dotfile = tmp_path / "dotfiles.sh"
     path_to_dotfile.touch()
+    # An arrow key or the delete key can put control characters in an answer
+    file_glob = f"{path_to_dotfile}*\x1b[D\x7f"
     mocker.patch(
         "halper.cli.config.Prompt.ask",
-        side_effect=[str(path_to_dotfile), r"\.git/", r"^it's_\d", "above"],
+        side_effect=[file_glob, "[", r"\.git/", r"^it's_\d", "above"],
     )
 
     # Final saving of the config
@@ -105,7 +107,7 @@ def test_new_default_interactive(capsys, debug, tmp_path, mocker) -> None:
 
     saved = tomllib.loads(path_to_config.read_text())
     assert saved == {
-        "file_globs": [str(path_to_dotfile)],
+        "file_globs": [file_glob],
         "file_exclude_regex": r"\.git/",
         "command_name_ignore_regex": r"^it's_\d",
         "comment_placement": "above",

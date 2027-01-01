@@ -105,12 +105,27 @@ def _to_name(value: object) -> str:
     raise _InvalidValueError(_Problem(value=value, expected="a name that is not empty"))
 
 
-def _to_regex(value: object) -> str:
-    text = _to_str(value)
+def find_regex_error(text: str) -> str | None:
+    """Check a regex before it is saved or used, so a bad one is reported where it was written.
+
+    Args:
+        text: The regex to check.
+
+    Returns:
+        str | None: Why the regex cannot compile, or None if it can.
+    """
     try:
         re.compile(text, flags=re.IGNORECASE)
-    except re.error as e:
-        raise _InvalidValueError(_Problem(value=value, expected=f"a valid regex ({e})")) from e
+    # A repetition count that is too large raises OverflowError
+    except (re.error, OverflowError) as e:
+        return str(e)
+    return None
+
+
+def _to_regex(value: object) -> str:
+    text = _to_str(value)
+    if error := find_regex_error(text):
+        raise _InvalidValueError(_Problem(value=value, expected=f"a valid regex ({error})"))
     return text
 
 
@@ -126,7 +141,11 @@ def _to_path(value: object) -> Path:
     text = _to_str(value)
     if not text:
         raise _InvalidValueError(_Problem(value=value, expected="a path that is not empty"))
-    return Path(text).expanduser().absolute()
+    try:
+        return Path(text).expanduser().absolute()
+    except RuntimeError as e:
+        expected = "a path that starts with the home folder of a user that exists"
+        raise _InvalidValueError(_Problem(value=value, expected=expected)) from e
 
 
 def _to_globs(value: object) -> tuple[str, ...]:

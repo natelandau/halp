@@ -143,7 +143,7 @@ file_globs                = []              # Absolute path globs to files to pa
 
 [categories] # Commands are matched against these categories
     [categories.example]
-        name = "" # The name of the category
+        name = "example" # The name of the category
         code_regex    = '' # Regex to match within the code
         comment_regex = '' # Regex to match a comment on the same line as an alias/function definition or a comment on the first line of a function
         description   = "" # The description of this category
@@ -162,6 +162,8 @@ An environment variable overrides the same setting in the configuration file. Th
 ```bash
 HALP_FILE_GLOBS="~/.bashrc" halp index
 ```
+
+> **CAUTION:** This command removes the commands in all other files from the index. If you hid any of those commands, a later `halp index` shows them again.
 
 To give more than one path in `HALP_FILE_GLOBS`, put a comma between the paths.
 

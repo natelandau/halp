@@ -19,5 +19,5 @@ file_globs = ["/some/other/path/**/*.sh", "~/my_dotfiles.bash"]
     #     command_name_regex = '' # Regex to match the name of the command
     #     comment_regex      = '' # Regex to match text within a description comment
     #     description        = "" # A brief description of the category
-    #     name               = "" # The name of the category
+    #     name               = "example" # The name of the category
     #     path_regex         = '' # Regex to match the path of the file

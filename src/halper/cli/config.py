@@ -12,6 +12,7 @@ from rich.panel import Panel
 from rich.prompt import Confirm, Prompt
 
 from halper import constants
+from halper.config import find_regex_error
 from halper.constants import DEFAULT_CONFIG_PATH
 from halper.halp import ConfigCommand, Halp
 
@@ -47,6 +48,23 @@ def get_file_glob() -> str:
             continue
 
         return f"{path_to_check}{'/' if add_slash else ''}{''.join(split_path[1:])}"
+
+
+def get_regex(prompt: str) -> str:
+    """Prompt until the user gives a regex that compiles, so the saved config file can load.
+
+    Args:
+        prompt: The text that asks for the regex.
+
+    Returns:
+        str: The regex, or an empty string if the user gave none.
+    """
+    while True:
+        text = Prompt.ask(prompt)
+        error = find_regex_error(text)
+        if error is None:
+            return text
+        pp.error(f"'{text}' is invalid; expected a valid regex ({error})")
 
 
 def display_section_panel(title: str, content: str, width: int = 100) -> None:
@@ -102,14 +120,14 @@ You can use globs to match files. For example, `~/.config/dotfiles/**/*.sh` will
         "Exclude files",
         "[bold]If you added a glob pattern, you can add a regex of files to exclude from the indexer.[/bold]\n[dim]Leave blank if not needed.[/dim]",
     )
-    file_exclude_regex = Prompt.ask("Regex of files to exclude")
+    file_exclude_regex = get_regex("Regex of files to exclude")
 
     # Exclude commands section
     display_section_panel(
         "Exclude commands",
         "[bold]If there are specific commands within your indexed files that you want to exclude, write a regex to exclude them here.[/bold]\n[dim]Leave blank if not needed.[/dim]",
     )
-    command_name_ignore_regex = Prompt.ask("Regex of commands to exclude")
+    command_name_ignore_regex = get_regex("Regex of commands to exclude")
 
     # Comment placement section
     display_section_panel(
@@ -138,7 +156,10 @@ You can use globs to match files. For example, `~/.config/dotfiles/**/*.sh` will
 
 def _render_toml_string(text: str) -> str:
     """Render text as TOML, in single quotes when possible so regex backslashes stay readable."""
-    return json.dumps(text, ensure_ascii=False) if "'" in text else f"'{text}'"
+    if "'" not in text and text.isprintable():
+        return f"'{text}'"
+    # JSON leaves the delete character as it is, but TOML does not accept it
+    return json.dumps(text, ensure_ascii=False).replace("\x7f", "\\u007f")
 
 
 def render_settings(

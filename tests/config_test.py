@@ -78,8 +78,10 @@ def test_load_config_values(tmp_path, toml, environ, key, expected) -> None:
         ('file_globs = "/x/*"', {}, ["`file_globs`", "user.toml", "'/x/*'"]),
         ("file_globs = [1]", {}, ["`file_globs`"]),
         ('file_exclude_regex = "["', {}, ["`file_exclude_regex`", "'['"]),
+        ('file_exclude_regex = "a{99999999999999}"', {}, ["`file_exclude_regex`"]),
         ("command_name_ignore_regex = 1", {}, ["`command_name_ignore_regex`"]),
         ('db_path = ""', {}, ["`db_path`"]),
+        ('db_path = "~no_such_user/h.sqlite"', {}, ["`db_path`", "'~no_such_user/h.sqlite'"]),
         (
             "",
             {"HALP_COMMENT_PLACEMENT": "sideways"},
