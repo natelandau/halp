@@ -6,7 +6,6 @@ from pathlib import Path
 
 import cappa
 from nclutils import pp
-from peewee import SqliteDatabase
 from rich.progress import track
 
 from halper.models import (
@@ -34,7 +33,6 @@ class Indexer:
     """
 
     def __init__(self, *, rebuild: bool = False) -> None:
-        self.database = SqliteDatabase(settings.db_path, regexp_function=True)
         self.result = IndexResult()
 
         # Set rebuild flag
@@ -223,8 +221,7 @@ class Indexer:
 
         # Copy data to TempFile
         tmp_files_to_insert = [TempFile(name=file.name, path=file.path) for file in File.select()]
-        with self.database.atomic():
-            TempFile.bulk_create(tmp_files_to_insert, batch_size=100)
+        TempFile.bulk_create(tmp_files_to_insert, batch_size=100)
 
         # Copy data to TempCategory
         tmp_categories_to_insert = [
@@ -238,8 +235,7 @@ class Indexer:
             )
             for category in Category.select()
         ]
-        with self.database.atomic():
-            TempCategory.bulk_create(tmp_categories_to_insert, batch_size=100)
+        TempCategory.bulk_create(tmp_categories_to_insert, batch_size=100)
 
         # Copy data to TempCommand
         tmp_commands_to_insert = [
@@ -256,8 +252,7 @@ class Indexer:
             )
             for command in Command.select()
         ]
-        with self.database.atomic():
-            TempCommand.bulk_create(tmp_commands_to_insert, batch_size=100)
+        TempCommand.bulk_create(tmp_commands_to_insert, batch_size=100)
 
         # Copy data to TempCommandCategory
         tmp_command_cats_to_insert = [
@@ -271,8 +266,7 @@ class Indexer:
             )
             for command_cat in CommandCategory.select()
         ]
-        with self.database.atomic():
-            TempCommandCategory.bulk_create(tmp_command_cats_to_insert, batch_size=100)
+        TempCommandCategory.bulk_create(tmp_command_cats_to_insert, batch_size=100)
 
         pp.debug("Transferred data to temporary tables")
 
