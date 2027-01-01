@@ -16,7 +16,7 @@ ls(1)
   list directory contents
 
   -l (-l)
-    use a long listing format
+    use a long listing format, as in ls [file]
                                                     https://www.mankier.com/1/ls
 
 """
@@ -42,13 +42,14 @@ def test_mankier_table(capsys, populate_db, debug) -> None:
     """Verify that the mankier table explains a command that has options."""
     # When: Search for a command with an option
     with pytest.raises(cappa.Exit) as exc_info:
-        cappa.invoke(obj=Halp, argv=["search", "ls -l"])
+        cappa.invoke(obj=Halp, argv=["search", "ls -l [dir]"])
 
     # Then: Display the description and explanation without the link footer
     output = capsys.readouterr().out
     assert exc_info.value.code == 0
+    assert "ls -l [dir]" in output
     assert "List information about the FILEs." in output
-    assert "use a long listing format" in output
+    assert "use a long listing format, as in ls [file]" in output
     assert "https://www.mankier.com" not in output
 
 

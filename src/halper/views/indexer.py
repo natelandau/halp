@@ -46,7 +46,7 @@ def index_command_view(result: IndexResult, *, show_all_files: bool = False) -> 
         resolved_path = file_path.expanduser().resolve()
         file_path_display = (
             f"~/{resolved_path.relative_to(Path.home())}"
-            if str(Path.home()) in str(resolved_path)
+            if resolved_path.is_relative_to(Path.home())
             else file_path
         )
         label = COMMAND_INDEXED_IN_LABEL if count == 1 else COMMANDS_INDEXED_IN_LABEL

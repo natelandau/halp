@@ -1,6 +1,7 @@
 """Views for command explanations from mankier.com."""
 
 from rich.markdown import Markdown
+from rich.markup import escape
 from rich.table import Table
 
 
@@ -19,8 +20,8 @@ def mankier_table_view(command_text: str, *, description: str, explanation: str)
     grid.add_column(style="bold")
     grid.add_column()
 
-    grid.add_row("Command:", f"[bold]{command_text}[/bold]")
+    grid.add_row("Command:", f"[bold]{escape(command_text)}[/bold]")
     grid.add_row("Description:", Markdown(description))
-    grid.add_row("Explanation:", explanation)
+    grid.add_row("Explanation:", escape(explanation))
 
     return grid

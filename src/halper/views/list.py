@@ -4,6 +4,7 @@ from typing import TYPE_CHECKING
 
 from rich import box
 from rich.columns import Columns
+from rich.markup import escape
 from rich.syntax import Syntax
 from rich.table import Table
 
@@ -11,7 +12,7 @@ from halper.constants import CommandType
 from halper.models import Category, Command
 from halper.utils import pluralize
 
-from .commands import code_syntax, escape_description
+from .commands import code_syntax
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -33,17 +34,17 @@ def column_view(strings: list[str], name: str) -> Columns:
         Columns: Rich Columns object configured with the provided strings and formatting
     """
     return Columns(
-        renderables=strings,
+        renderables=[escape(string) for string in strings],
         equal=True,
         expand=True,
-        title=f"[bold underline]{len(strings)} {pluralize(noun=name, count=len(strings))}[/bold underline]",
+        title=f"[bold underline]{len(strings)} {escape(pluralize(noun=name, count=len(strings)))}[/bold underline]",
     )
 
 
 def _describe_command(command: Command) -> str | Syntax:
     """Return the description, or the code of an alias or export that has none."""
     if command.description:
-        return escape_description(command)
+        return escape(command.description)
     if command.command_type in {CommandType.ALIAS.name, CommandType.EXPORT.name}:
         return code_syntax(command)
     return ""
@@ -59,8 +60,8 @@ def category_title(category: Category) -> str:
         str: The title, as rich markup.
     """
     if category.description:
-        return f"[bold underline]{category.name}[/bold underline]\n{category.description}"
-    return category.name
+        return f"[bold underline]{escape(category.name)}[/bold underline]\n{escape(category.description)}"
+    return escape(category.name)
 
 
 def command_table_view(
@@ -77,7 +78,7 @@ def command_table_view(
 
     Args:
         commands (list[Command]): List of Command objects to display
-        title (str, optional): Title text for the table. Defaults to "".
+        title (str, optional): Title for the table, as rich markup. Defaults to "".
         show_categories (bool, optional): Show category column. Defaults to False.
         show_hidden (bool, optional): Show the ID column, which unhiding a command needs. Defaults to False.
         full_output (bool, optional): Show the type, ID, and file columns. Defaults to False.
@@ -99,17 +100,22 @@ def command_table_view(
         caption_justify="right",
     )
     columns: list[tuple[str, str, bool, Callable[[Command], str | Syntax]]] = [
-        ("Command", "bold", True, lambda command: command.name),
+        ("Command", "bold", True, lambda command: escape(command.name)),
         (
             CATEGORY_HEADER,
             "dim",
             show_categories,
-            lambda command: ", ".join(command.category_names),
+            lambda command: escape(", ".join(command.category_names)),
         ),
         ("Description", "", True, _describe_command),
         ("Type", "dim", full_output, lambda command: command.command_type.title()),
         ("ID", "dim cyan", full_output or show_hidden, lambda command: str(command.id)),
-        ("File", "dim", full_output, lambda command: command.file.name if command.file else ""),
+        (
+            "File",
+            "dim",
+            full_output,
+            lambda command: escape(command.file.name) if command.file else "",
+        ),
     ]
     # Skip hidden columns before rendering, because some cells need a database query
     visible_columns = [
@@ -139,5 +145,5 @@ def category_count_view(command_counts: dict[str, int]) -> Table:
     table.add_column()
     table.add_row(CATEGORY_HEADER, COMMAND_COUNT_HEADER, style="bold underline")
     for category_name, count in command_counts.items():
-        table.add_row(category_name, f"{count}")
+        table.add_row(escape(category_name), f"{count}")
     return table
