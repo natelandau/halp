@@ -12,6 +12,7 @@ from rich.progress import track
 
 from halper.config import Config
 from halper.models import (
+    CategorizedCommand,
     Category,
     Command,
     CommandCategory,
@@ -201,23 +202,23 @@ class Indexer:
         self.result.categories.extend(category_names)
 
     @staticmethod
-    def _add_commands(command_list: list[dict]) -> None:
+    def _add_commands(commands: list[CategorizedCommand]) -> None:
         """Insert a list of command details into the database.
 
         Args:
-            command_list (list[dict]): List of command details to be added.
+            commands (list[CategorizedCommand]): The commands to add.
         """
-        for command in command_list:
+        for command in commands:
             row = Command.insert(
-                name=command["name"],
-                code=command["code"],
-                file=command["file"],
-                command_type=command["command_type"].name,
-                description=command["description"],
+                name=command.name,
+                code=command.code,
+                file=command.file,
+                command_type=command.command_type.name,
+                description=command.description,
             ).execute()
 
             CommandCategory.insert_many(
-                [{"command": row, "category": category} for category in command["categories"]]
+                [{"command": row, "category": category} for category in command.categories]
             ).execute()
 
     def _create_temporary_tables(self) -> None:

@@ -6,6 +6,7 @@ from textwrap import dedent
 import pytest
 
 from halper.constants import CommandType, CommentPlacement
+from halper.models import ParsedCommand
 from halper.utils.text_parsers import alias_parser, export_parser, file_parser, function_parser
 
 SAMPLE_FILE = """
@@ -59,79 +60,154 @@ Lorem ipsum dolor sit amet, consectetur adipisicing elit, sed do eiusmod tempor 
         (
             "best",
             "     ALIAS ls='ls -l'\n",
-            {"name": "ls", "code": "ls -l", "description": None},
+            ParsedCommand(
+                name="ls",
+                code="ls -l",
+                description=None,
+                command_type=CommandType.ALIAS,
+            ),
         ),
         (
             "best",
             'alias ls="ls -l"\n',
-            {"name": "ls", "code": "ls -l", "description": None},
+            ParsedCommand(
+                name="ls",
+                code="ls -l",
+                description=None,
+                command_type=CommandType.ALIAS,
+            ),
         ),
         (
             "best",
             "alias ls='ls -l' # comment is [here]\n",
-            {"name": "ls", "code": "ls -l", "description": "comment is [here]"},
+            ParsedCommand(
+                name="ls",
+                code="ls -l",
+                description="comment is [here]",
+                command_type=CommandType.ALIAS,
+            ),
         ),
         (
             "best",
             "# comment 1\n    alias ls='ls -l' # comment 2\n",
-            {"name": "ls", "code": "ls -l", "description": "comment 2"},
+            ParsedCommand(
+                name="ls",
+                code="ls -l",
+                description="comment 2",
+                command_type=CommandType.ALIAS,
+            ),
         ),
         (
             "best",
             " # comment is here\nalias ls='ls -l'\n",
-            {"name": "ls", "code": "ls -l", "description": "comment is here"},
+            ParsedCommand(
+                name="ls",
+                code="ls -l",
+                description="comment is here",
+                command_type=CommandType.ALIAS,
+            ),
         ),
         # CommentPlacement.ABOVE
         (
             "above",
             "     ALIAS ls='ls -l'\n",
-            {"name": "ls", "code": "ls -l", "description": None},
+            ParsedCommand(
+                name="ls",
+                code="ls -l",
+                description=None,
+                command_type=CommandType.ALIAS,
+            ),
         ),
         (
             "above",
             'alias ls="ls -l"\n',
-            {"name": "ls", "code": "ls -l", "description": None},
+            ParsedCommand(
+                name="ls",
+                code="ls -l",
+                description=None,
+                command_type=CommandType.ALIAS,
+            ),
         ),
         (
             "above",
             "alias ls='ls -l' # comment is here\n",
-            {"name": "ls", "code": "ls -l", "description": None},
+            ParsedCommand(
+                name="ls",
+                code="ls -l",
+                description=None,
+                command_type=CommandType.ALIAS,
+            ),
         ),
         (
             "above",
             "# comment 1\n    alias ls='ls -l' # comment 2\n",
-            {"name": "ls", "code": "ls -l", "description": "comment 1"},
+            ParsedCommand(
+                name="ls",
+                code="ls -l",
+                description="comment 1",
+                command_type=CommandType.ALIAS,
+            ),
         ),
         (
             "above",
             " # comment is here\nalias ls='ls -l'\n",
-            {"name": "ls", "code": "ls -l", "description": "comment is here"},
+            ParsedCommand(
+                name="ls",
+                code="ls -l",
+                description="comment is here",
+                command_type=CommandType.ALIAS,
+            ),
         ),
         # CommentPlacement.INLINE
         (
             "inline",
             "     ALIAS ls='ls -l'\n",
-            {"name": "ls", "code": "ls -l", "description": None},
+            ParsedCommand(
+                name="ls",
+                code="ls -l",
+                description=None,
+                command_type=CommandType.ALIAS,
+            ),
         ),
         (
             "inline",
             'alias ls="ls -l"\n',
-            {"name": "ls", "code": "ls -l", "description": None},
+            ParsedCommand(
+                name="ls",
+                code="ls -l",
+                description=None,
+                command_type=CommandType.ALIAS,
+            ),
         ),
         (
             "inline",
             "alias ls='ls -l' # comment is here\n",
-            {"name": "ls", "code": "ls -l", "description": "comment is here"},
+            ParsedCommand(
+                name="ls",
+                code="ls -l",
+                description="comment is here",
+                command_type=CommandType.ALIAS,
+            ),
         ),
         (
             "inline",
             "# comment 1\n    alias ls='ls -l' # comment 2\n",
-            {"name": "ls", "code": "ls -l", "description": "comment 2"},
+            ParsedCommand(
+                name="ls",
+                code="ls -l",
+                description="comment 2",
+                command_type=CommandType.ALIAS,
+            ),
         ),
         (
             "inline",
             " # comment is here\nalias ls='ls -l'\n",
-            {"name": "ls", "code": "ls -l", "description": None},
+            ParsedCommand(
+                name="ls",
+                code="ls -l",
+                description=None,
+                command_type=CommandType.ALIAS,
+            ),
         ),
     ],
 )
@@ -152,115 +228,154 @@ def test_parse_alias(comment_placement, input, return_value) -> None:
         (
             "best",
             "  export PATH=$PATH:/usr/local/bin\n",
-            {"name": "PATH", "code": "$PATH:/usr/local/bin", "description": None},
+            ParsedCommand(
+                name="PATH",
+                code="$PATH:/usr/local/bin",
+                description=None,
+                command_type=CommandType.EXPORT,
+            ),
         ),
         (
             "best",
             'export PATH="$PATH:/usr/local/bin"\n',
-            {"name": "PATH", "code": "$PATH:/usr/local/bin", "description": None},
+            ParsedCommand(
+                name="PATH",
+                code="$PATH:/usr/local/bin",
+                description=None,
+                command_type=CommandType.EXPORT,
+            ),
         ),
         (
             "best",
             "export PATH='$PATH:/usr/local/bin' # comment is here\n",
-            {
-                "name": "PATH",
-                "code": "$PATH:/usr/local/bin",
-                "description": "comment is here",
-            },
+            ParsedCommand(
+                name="PATH",
+                code="$PATH:/usr/local/bin",
+                description="comment is here",
+                command_type=CommandType.EXPORT,
+            ),
         ),
         (
             "best",
             "# comment 1\nexport PATH='$PATH:/usr/local/bin'\n",
-            {
-                "name": "PATH",
-                "code": "$PATH:/usr/local/bin",
-                "description": "comment 1",
-            },
+            ParsedCommand(
+                name="PATH",
+                code="$PATH:/usr/local/bin",
+                description="comment 1",
+                command_type=CommandType.EXPORT,
+            ),
         ),
         (
             "best",
             "# comment 1\nexport PATH='$PATH:/usr/local/bin' # comment 2\n",
-            {
-                "name": "PATH",
-                "code": "$PATH:/usr/local/bin",
-                "description": "comment 2",
-            },
+            ParsedCommand(
+                name="PATH",
+                code="$PATH:/usr/local/bin",
+                description="comment 2",
+                command_type=CommandType.EXPORT,
+            ),
         ),
         # CommentPlacement.ABOVE
         (
             "above",
             "  export PATH=$PATH:/usr/local/bin\n",
-            {"name": "PATH", "code": "$PATH:/usr/local/bin", "description": None},
+            ParsedCommand(
+                name="PATH",
+                code="$PATH:/usr/local/bin",
+                description=None,
+                command_type=CommandType.EXPORT,
+            ),
         ),
         (
             "above",
             'export PATH="$PATH:/usr/local/bin"\n',
-            {"name": "PATH", "code": "$PATH:/usr/local/bin", "description": None},
+            ParsedCommand(
+                name="PATH",
+                code="$PATH:/usr/local/bin",
+                description=None,
+                command_type=CommandType.EXPORT,
+            ),
         ),
         (
             "above",
             "export PATH='$PATH:/usr/local/bin' # comment is here\n",
-            {
-                "name": "PATH",
-                "code": "$PATH:/usr/local/bin",
-                "description": None,
-            },
+            ParsedCommand(
+                name="PATH",
+                code="$PATH:/usr/local/bin",
+                description=None,
+                command_type=CommandType.EXPORT,
+            ),
         ),
         (
             "above",
             "# comment 1\nexport PATH='$PATH:/usr/local/bin'\n",
-            {
-                "name": "PATH",
-                "code": "$PATH:/usr/local/bin",
-                "description": "comment 1",
-            },
+            ParsedCommand(
+                name="PATH",
+                code="$PATH:/usr/local/bin",
+                description="comment 1",
+                command_type=CommandType.EXPORT,
+            ),
         ),
         (
             "above",
             "# comment 1\nexport PATH='$PATH:/usr/local/bin' # comment 2\n",
-            {
-                "name": "PATH",
-                "code": "$PATH:/usr/local/bin",
-                "description": "comment 1",
-            },
+            ParsedCommand(
+                name="PATH",
+                code="$PATH:/usr/local/bin",
+                description="comment 1",
+                command_type=CommandType.EXPORT,
+            ),
         ),
         # CommentPlacement.INLINE
         (
             "inline",
             "  export PATH=$PATH:/usr/local/bin\n",
-            {"name": "PATH", "code": "$PATH:/usr/local/bin", "description": None},
+            ParsedCommand(
+                name="PATH",
+                code="$PATH:/usr/local/bin",
+                description=None,
+                command_type=CommandType.EXPORT,
+            ),
         ),
         (
             "inline",
             'export PATH="$PATH:/usr/local/bin"\n',
-            {"name": "PATH", "code": "$PATH:/usr/local/bin", "description": None},
+            ParsedCommand(
+                name="PATH",
+                code="$PATH:/usr/local/bin",
+                description=None,
+                command_type=CommandType.EXPORT,
+            ),
         ),
         (
             "inline",
             "export PATH='$PATH:/usr/local/bin' # comment 1\n",
-            {
-                "name": "PATH",
-                "code": "$PATH:/usr/local/bin",
-                "description": "comment 1",
-            },
+            ParsedCommand(
+                name="PATH",
+                code="$PATH:/usr/local/bin",
+                description="comment 1",
+                command_type=CommandType.EXPORT,
+            ),
         ),
         (
             "inline",
             "# comment 1\nexport PATH='$PATH:/usr/local/bin'\n",
-            {
-                "name": "PATH",
-                "code": "$PATH:/usr/local/bin",
-                "description": None,
-            },
+            ParsedCommand(
+                name="PATH",
+                code="$PATH:/usr/local/bin",
+                description=None,
+                command_type=CommandType.EXPORT,
+            ),
         ),
         (
             "inline",
             "# comment 1\nexport PATH='$PATH:/usr/local/bin' # comment 2\n",
-            {
-                "name": "PATH",
-                "code": "$PATH:/usr/local/bin",
-                "description": "comment 2",
-            },
+            ParsedCommand(
+                name="PATH",
+                code="$PATH:/usr/local/bin",
+                description="comment 2",
+                command_type=CommandType.EXPORT,
+            ),
         ),
     ],
 )
@@ -281,109 +396,124 @@ def test_parse_export(comment_placement, input, return_value) -> None:
         (
             "best",
             'func foo() {echo "foo ${bar:-default}" }',
-            {"name": "foo", "args": "", "code": 'echo "foo ${bar:-default}"', "description": None},
+            ParsedCommand(
+                name="foo",
+                code='echo "foo ${bar:-default}"',
+                description=None,
+                command_type=CommandType.FUNCTION,
+            ),
         ),
         (
             "best",
             '   function foo()\n{echo "Hello World"; }',
-            {"name": "foo", "args": "", "code": 'echo "Hello World";', "description": None},
+            ParsedCommand(
+                name="foo",
+                code='echo "Hello World";',
+                description=None,
+                command_type=CommandType.FUNCTION,
+            ),
         ),
         (
             "best",
             'foo(one, two) {echo "Hello World"\n}',
-            {"name": "foo", "args": "one, two", "code": 'echo "Hello World"', "description": None},
+            ParsedCommand(
+                name="foo",
+                code='echo "Hello World"',
+                description=None,
+                command_type=CommandType.FUNCTION,
+            ),
         ),
         (
             "best",
             '# comment 1\n  foo() \n{\necho "Hello World"\n\n}',
-            {
-                "name": "foo",
-                "args": "",
-                "code": '\necho "Hello World"\n',
-                "description": "comment 1",
-            },
+            ParsedCommand(
+                name="foo",
+                code='\necho "Hello World"\n',
+                description="comment 1",
+                command_type=CommandType.FUNCTION,
+            ),
         ),
         (
             "best",
             'foo() {\n# comment 1\necho "Hello World"\n\n}',
-            {
-                "name": "foo",
-                "args": "",
-                "code": '\n# comment 1\necho "Hello World"\n',
-                "description": "comment 1",
-            },
+            ParsedCommand(
+                name="foo",
+                code='\n# comment 1\necho "Hello World"\n',
+                description="comment 1",
+                command_type=CommandType.FUNCTION,
+            ),
         ),
         (
             "best",
             '# comment 1\n  foo() \n{\n# comment 2\necho "Hello World"\n\n}',
-            {
-                "name": "foo",
-                "args": "",
-                "code": '\n# comment 2\necho "Hello World"\n',
-                "description": "comment 2",
-            },
+            ParsedCommand(
+                name="foo",
+                code='\n# comment 2\necho "Hello World"\n',
+                description="comment 2",
+                command_type=CommandType.FUNCTION,
+            ),
         ),
         # CommentPlacement.ABOVE
         (
             "above",
             '# comment 1\n  foo() \n{\necho "Hello World"\n\n}',
-            {
-                "name": "foo",
-                "args": "",
-                "code": '\necho "Hello World"\n',
-                "description": "comment 1",
-            },
+            ParsedCommand(
+                name="foo",
+                code='\necho "Hello World"\n',
+                description="comment 1",
+                command_type=CommandType.FUNCTION,
+            ),
         ),
         (
             "above",
             'foo() {\n# comment 1\necho "Hello World"\n\n}',
-            {
-                "name": "foo",
-                "args": "",
-                "code": '\n# comment 1\necho "Hello World"\n',
-                "description": None,
-            },
+            ParsedCommand(
+                name="foo",
+                code='\n# comment 1\necho "Hello World"\n',
+                description=None,
+                command_type=CommandType.FUNCTION,
+            ),
         ),
         (
             "above",
             '# comment 1\n  foo() \n{\n# comment 2\necho "Hello World"\n\n}',
-            {
-                "name": "foo",
-                "args": "",
-                "code": '\n# comment 2\necho "Hello World"\n',
-                "description": "comment 1",
-            },
+            ParsedCommand(
+                name="foo",
+                code='\n# comment 2\necho "Hello World"\n',
+                description="comment 1",
+                command_type=CommandType.FUNCTION,
+            ),
         ),
         # CommentPlacement.INLINE
         (
             "inline",
             '# comment 1\n  foo() \n{\necho "Hello World"\n\n}',
-            {
-                "name": "foo",
-                "args": "",
-                "code": '\necho "Hello World"\n',
-                "description": None,
-            },
+            ParsedCommand(
+                name="foo",
+                code='\necho "Hello World"\n',
+                description=None,
+                command_type=CommandType.FUNCTION,
+            ),
         ),
         (
             "inline",
             'foo() {\n# comment 1\necho "Hello World"\n\n}',
-            {
-                "name": "foo",
-                "args": "",
-                "code": '\n# comment 1\necho "Hello World"\n',
-                "description": "comment 1",
-            },
+            ParsedCommand(
+                name="foo",
+                code='\n# comment 1\necho "Hello World"\n',
+                description="comment 1",
+                command_type=CommandType.FUNCTION,
+            ),
         ),
         (
             "inline",
             '# comment 1\n  foo() \n{\n# comment 2\necho "Hello World"\n\n}',
-            {
-                "name": "foo",
-                "args": "",
-                "code": '\n# comment 2\necho "Hello World"\n',
-                "description": "comment 2",
-            },
+            ParsedCommand(
+                name="foo",
+                code='\n# comment 2\necho "Hello World"\n',
+                description="comment 2",
+                command_type=CommandType.FUNCTION,
+            ),
         ),
     ],
 )
@@ -434,40 +564,36 @@ def test_parse_comments_in_functions() -> None:
 
     # Then: Verify each function is parsed with correct description based on comment style
     # Function with no comments should have no description
-    assert result[0] == {
-        "args": "",
-        "code": 'echo "Hello World";',
-        "command_type": CommandType.FUNCTION,
-        "description": None,
-        "name": "no_comment",
-    }
+    assert result[0] == ParsedCommand(
+        code='echo "Hello World";',
+        command_type=CommandType.FUNCTION,
+        description=None,
+        name="no_comment",
+    )
 
     # Function with top comment should use it as description
-    assert result[1] == {
-        "name": "match_top_comment",
-        "args": "",
-        "code": '\n    # This is a top comment\n    echo "Hello World" # This is a comment\n    echo "something else"\n    # end function',
-        "description": "This is a top comment",
-        "command_type": CommandType.FUNCTION,
-    }
+    assert result[1] == ParsedCommand(
+        name="match_top_comment",
+        code='\n    # This is a top comment\n    echo "Hello World" # This is a comment\n    echo "something else"\n    # end function',
+        description="This is a top comment",
+        command_type=CommandType.FUNCTION,
+    )
 
     # Function with only inline/end comments should have no description
-    assert result[2] == {
-        "name": "no_matching_comments",
-        "args": "",
-        "code": '\n    echo "Hello World";\n    # Comment\n    echo "something else" # comment',
-        "description": None,
-        "command_type": CommandType.FUNCTION,
-    }
+    assert result[2] == ParsedCommand(
+        name="no_matching_comments",
+        code='\n    echo "Hello World";\n    # Comment\n    echo "something else" # comment',
+        description=None,
+        command_type=CommandType.FUNCTION,
+    )
 
     # Function with structured comment block should use DESC field as description
-    assert result[3] == {
-        "name": "structured_comment",
-        "args": "",
-        "code": '\n\n    # DESC:   This is a structured comment with a description\n    # ARGS:   None\n    # USAGE:  structured_comment [options]\n    echo "Hello World"; # comment\n    # comment\n    echo "something else"',
-        "description": "This is a structured comment with a description",
-        "command_type": CommandType.FUNCTION,
-    }
+    assert result[3] == ParsedCommand(
+        name="structured_comment",
+        code='\n\n    # DESC:   This is a structured comment with a description\n    # ARGS:   None\n    # USAGE:  structured_comment [options]\n    echo "Hello World"; # comment\n    # comment\n    echo "something else"',
+        description="This is a structured comment with a description",
+        command_type=CommandType.FUNCTION,
+    )
 
 
 @pytest.mark.no_db
@@ -477,9 +603,9 @@ def test_parse_file() -> None:
     result = file_parser(CommentPlacement.BEST).many().parse(SAMPLE_FILE)
 
     # Then: Verify commands are correctly categorized by type
-    aliases = [i for i in result if i["command_type"] == CommandType.ALIAS]
-    exports = [i for i in result if i["command_type"] == CommandType.EXPORT]
-    functions = [i for i in result if i["command_type"] == CommandType.FUNCTION]
+    aliases = [i for i in result if i.command_type == CommandType.ALIAS]
+    exports = [i for i in result if i.command_type == CommandType.EXPORT]
+    functions = [i for i in result if i.command_type == CommandType.FUNCTION]
 
     # Verify expected number of each command type was found
     assert len(aliases) == 3
@@ -488,61 +614,58 @@ def test_parse_file() -> None:
 
     # Verify each command was parsed with correct metadata and description based on comment placement
     assert result == [
-        {
-            "name": "PATH",
-            "code": "one",
-            "description": "comment above",
-            "command_type": CommandType.EXPORT,
-        },
-        {
-            "name": "one",
-            "code": "one",
-            "description": "comment above",
-            "command_type": CommandType.ALIAS,
-        },
-        {
-            "name": "one",
-            "args": "",
-            "code": '\n    # comment inline\n    builtin cd "$@" || return 1\n    ll',
-            "description": "comment inline",
-            "command_type": CommandType.FUNCTION,
-        },
-        {
-            "name": "TEXT",
-            "code": "two",
-            "description": "comment inline",
-            "command_type": CommandType.EXPORT,
-        },
-        {
-            "name": "two",
-            "args": "",
-            "code": '\n        echo "Hello World";\n   ',
-            "description": "comment above",
-            "command_type": CommandType.FUNCTION,
-        },
-        {
-            "name": "ls",
-            "code": "two",
-            "description": "comment inline [arg]",
-            "command_type": CommandType.ALIAS,
-        },
-        {
-            "name": "three",
-            "args": "",
-            "code": 'echo "Hello World";',
-            "description": None,
-            "command_type": CommandType.FUNCTION,
-        },
-        {
-            "name": "ls",
-            "code": "three",
-            "description": None,
-            "command_type": CommandType.ALIAS,
-        },
-        {
-            "name": "PATH",
-            "code": "$PATH:/usr/local/bin",
-            "description": None,
-            "command_type": CommandType.EXPORT,
-        },
+        ParsedCommand(
+            name="PATH",
+            code="one",
+            description="comment above",
+            command_type=CommandType.EXPORT,
+        ),
+        ParsedCommand(
+            name="one",
+            code="one",
+            description="comment above",
+            command_type=CommandType.ALIAS,
+        ),
+        ParsedCommand(
+            name="one",
+            code='\n    # comment inline\n    builtin cd "$@" || return 1\n    ll',
+            description="comment inline",
+            command_type=CommandType.FUNCTION,
+        ),
+        ParsedCommand(
+            name="TEXT",
+            code="two",
+            description="comment inline",
+            command_type=CommandType.EXPORT,
+        ),
+        ParsedCommand(
+            name="two",
+            code='\n        echo "Hello World";\n   ',
+            description="comment above",
+            command_type=CommandType.FUNCTION,
+        ),
+        ParsedCommand(
+            name="ls",
+            code="two",
+            description="comment inline [arg]",
+            command_type=CommandType.ALIAS,
+        ),
+        ParsedCommand(
+            name="three",
+            code='echo "Hello World";',
+            description=None,
+            command_type=CommandType.FUNCTION,
+        ),
+        ParsedCommand(
+            name="ls",
+            code="three",
+            description=None,
+            command_type=CommandType.ALIAS,
+        ),
+        ParsedCommand(
+            name="PATH",
+            code="$PATH:/usr/local/bin",
+            description=None,
+            command_type=CommandType.EXPORT,
+        ),
     ]

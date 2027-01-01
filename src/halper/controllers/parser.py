@@ -8,7 +8,7 @@ from parsy import ParseError
 
 from halper.config import Config
 from halper.constants import UNCATEGORIZED_NAME
-from halper.models import Category, File
+from halper.models import CategorizedCommand, Category, File, ParsedCommand
 from halper.utils.text_parsers import file_parser
 
 
@@ -69,13 +69,13 @@ class Parser:
             pp.warning(f"{self.path} is not valid UTF-8; replaced the invalid characters ({e})")
             return self.path.read_text(encoding="utf-8", errors="replace")
 
-    def _categorize_command(self, result: dict[str, str]) -> list[Category]:
+    def _categorize_command(self, command: ParsedCommand) -> list[Category]:
         """Categorize a command based on regex patterns defined in categories.
 
         Use the provided command details to match against category regex patterns. If a command matches a category pattern, categorize the command accordingly.
 
         Args:
-            result (dict[str, str]): The parsed command details.
+            command (ParsedCommand): The parsed command details.
 
         Returns:
             list[Category]: A list of categories that the command belongs to.
@@ -86,9 +86,9 @@ class Parser:
             if any(
                 pattern and text and re.search(pattern, text, flags=self.regex_flags)
                 for pattern, text in (
-                    (category.code_regex, result["code"]),
-                    (category.comment_regex, result["description"]),
-                    (category.command_name_regex, result["name"]),
+                    (category.code_regex, command.code),
+                    (category.comment_regex, command.description),
+                    (category.command_name_regex, command.name),
                     (category.path_regex, str(self.path)),
                 )
             )
@@ -101,37 +101,44 @@ class Parser:
         )
         return [default_cat]
 
-    def parse(self) -> list:
+    def parse(self) -> list[CategorizedCommand]:
         """Parse the file and update the database with extracted command details.
 
         Read the file, extract command details, categorize them, and compile a list of commands with their associated categories. Ignore commands based on the ignore regex from the configuration.
 
         Returns:
-            list: A list of dictionaries, each representing a parsed command with its details.
+            list[CategorizedCommand]: The commands to store, with their categories and file.
         """
         # Ignore commands that match the ignore regex
         command_name_ignore_regex = self.config.command_name_ignore_regex
 
-        categorized_commands: list[dict] = []
+        categorized_commands: list[CategorizedCommand] = []
 
         # Parse the file
         try:
-            results = file_parser(self.config.comment_placement).many().parse(self._read_text())
+            commands = file_parser(self.config.comment_placement).many().parse(self._read_text())
         except ParseError as e:
             pp.trace(f"No commands found in file {self.path}: {e}")
             return categorized_commands
 
-        for result in results:
+        for command in commands:
             # Pass over commands that match the ignore regex
             if command_name_ignore_regex and re.search(
-                command_name_ignore_regex, result["name"], flags=self.regex_flags
+                command_name_ignore_regex, command.name, flags=self.regex_flags
             ):
-                pp.trace(f"Ignored command '{result['name']}' in {self.path}")
+                pp.trace(f"Ignored command '{command.name}' in {self.path}")
                 continue
 
             # Find categories for command
-            result["categories"] = self._categorize_command(result)
-            result["file"] = self.file
-            categorized_commands.append(result)
+            categorized_commands.append(
+                CategorizedCommand(
+                    name=command.name,
+                    code=command.code,
+                    description=command.description,
+                    command_type=command.command_type,
+                    categories=self._categorize_command(command),
+                    file=self.file,
+                )
+            )
 
         return categorized_commands

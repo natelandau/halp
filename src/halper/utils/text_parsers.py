@@ -7,6 +7,7 @@ from typing import Any
 from parsy import Parser, generate, regex, string
 
 from halper.constants import CommandType, CommentPlacement
+from halper.models import ParsedCommand
 
 # Define shared grammar elements for parsing.
 WS = regex(r"[ \t]+").desc("whitespace")
@@ -40,11 +41,11 @@ def alias_parser(comment_placement: CommentPlacement) -> Parser:
             in both places and favors the inline comment.
 
     Returns:
-        Parser: Gives a dictionary with 'name', 'code', and 'description' keys.
+        Parser: Gives a `ParsedCommand`.
     """
 
     @generate
-    def parse_alias() -> Generator[Parser, Any, dict[str, str | None]]:
+    def parse_alias() -> Generator[Parser, Any, ParsedCommand]:
         # Grammar
         alias_identifier = WS.optional() >> regex(r"alias", flags=re.IGNORECASE) << WS
         alias_name = regex(r"[^=\s\\\$`]+") << string("=")
@@ -70,13 +71,14 @@ def alias_parser(comment_placement: CommentPlacement) -> Parser:
 
         yield NEWLINE.optional()
 
-        return {
-            "name": name,
-            "code": value,
-            "description": _choose_description(
+        return ParsedCommand(
+            name=name,
+            code=value,
+            description=_choose_description(
                 comment_placement, above=above_comment, inline=inline_comment
             ),
-        }
+            command_type=CommandType.ALIAS,
+        )
 
     return parse_alias
 
@@ -91,11 +93,11 @@ def export_parser(comment_placement: CommentPlacement) -> Parser:
             in both places and favors the inline comment.
 
     Returns:
-        Parser: Gives a dictionary with 'name', 'code', and 'description' keys.
+        Parser: Gives a `ParsedCommand`.
     """
 
     @generate
-    def parse_export() -> Generator[Parser, Any, dict[str, str | None]]:
+    def parse_export() -> Generator[Parser, Any, ParsedCommand]:
         # Grammar
         export_identifier = WS.optional() >> regex(r"export", flags=re.IGNORECASE) << WS
         export_name = regex(r"[^=\s\"'\$\\`]+") << string("=")
@@ -122,13 +124,14 @@ def export_parser(comment_placement: CommentPlacement) -> Parser:
 
         yield NEWLINE.optional()
 
-        return {
-            "name": name,
-            "code": value,
-            "description": _choose_description(
+        return ParsedCommand(
+            name=name,
+            code=value,
+            description=_choose_description(
                 comment_placement, above=above_comment, inline=inline_comment
             ),
-        }
+            command_type=CommandType.EXPORT,
+        )
 
     return parse_export
 
@@ -143,11 +146,11 @@ def function_parser(comment_placement: CommentPlacement) -> Parser:
             in both places and favors the inline comment.
 
     Returns:
-        Parser: Gives a dictionary with 'name', 'args', 'code', and 'description' keys.
+        Parser: Gives a `ParsedCommand`. The arguments are not part of it.
     """
 
     @generate
-    def parse_function() -> Generator[Parser, Any, dict[str, str | None]]:
+    def parse_function() -> Generator[Parser, Any, ParsedCommand]:
         # Grammar
         func_identifier = (
             WS.optional() >> regex(r"func(tion)?", flags=re.IGNORECASE).optional() << WS
@@ -165,7 +168,7 @@ def function_parser(comment_placement: CommentPlacement) -> Parser:
 
         yield func_identifier.optional()
         name = yield func_name
-        args = yield func_args
+        yield func_args
         yield regex(r"[\s]+").optional()
         yield func_start
         body = yield func_body
@@ -174,14 +177,14 @@ def function_parser(comment_placement: CommentPlacement) -> Parser:
 
         yield func_end
 
-        return {
-            "name": name,
-            "args": args,
-            "code": body,
-            "description": _choose_description(
+        return ParsedCommand(
+            name=name,
+            code=body,
+            description=_choose_description(
                 comment_placement, above=above_comment, inline=inline_comment
             ),
-        }
+            command_type=CommandType.FUNCTION,
+        )
 
     return parse_function
 
@@ -229,14 +232,14 @@ def file_parser(comment_placement: CommentPlacement) -> Parser:
             in both places and favors the inline comment.
 
     Returns:
-        Parser: Gives the command's dictionary, with a 'command_type' key added.
+        Parser: Gives a `ParsedCommand`.
     """
     alias = alias_parser(comment_placement)
     export = export_parser(comment_placement)
     function = function_parser(comment_placement)
 
     @generate
-    def parse_file() -> Generator[Parser, Any, dict[str, str | CommandType]]:
+    def parse_file() -> Generator[Parser, Any, ParsedCommand]:
         # Grammar
 
         # Match any line that does not start with 'alias', 'export', or 'function' and does not contain a function definition
@@ -257,20 +260,11 @@ def file_parser(comment_placement: CommentPlacement) -> Parser:
         yield non_matching_line.many().optional()
         yield NEWLINE.optional()
 
-        # Find matching commands
-        parser_results: tuple[CommandType, dict[str, str | CommandType]] = (
-            yield alias.tag(CommandType.ALIAS)
-            | export.tag(CommandType.EXPORT)
-            | function.tag(CommandType.FUNCTION)
-        )
-
-        # Add the tag to the result dictionary
-        result: dict[str, str | CommandType] = parser_results[1]
-        result["command_type"] = parser_results[0]
+        command: ParsedCommand = yield alias | export | function
 
         yield non_matching_line.many().optional()
         yield NEWLINE.optional()
 
-        return result
+        return command
 
     return parse_file

@@ -2,6 +2,7 @@
 
 import json
 import re
+from dataclasses import dataclass
 from pathlib import Path
 
 import cappa
@@ -13,10 +14,20 @@ from rich.prompt import Confirm, Prompt
 
 from halper import constants
 from halper.config import find_regex_error
-from halper.constants import DEFAULT_CONFIG_PATH
+from halper.constants import DEFAULT_CONFIG_PATH, CommentPlacement
 from halper.halp import ConfigCommand, Halp
 
 from .helpers import prepare_subcommand
+
+
+@dataclass(frozen=True)
+class ConfigAnswers:
+    """Hold the user's answers to the prompts, before they are written to the config file."""
+
+    file_globs: list[str]
+    file_exclude_regex: str
+    command_name_ignore_regex: str
+    comment_placement: CommentPlacement
 
 
 def get_file_glob() -> str:
@@ -85,7 +96,7 @@ def display_section_panel(title: str, content: str, width: int = 100) -> None:
     pp.console().print("\n", panel)
 
 
-def get_config_input() -> tuple[list[str], str, str, str]:
+def get_config_input() -> ConfigAnswers:
     """Get user input to configure halp settings interactively.
 
     Prompts the user for configuration values through a series of interactive prompts with
@@ -93,11 +104,7 @@ def get_config_input() -> tuple[list[str], str, str, str]:
     parsing preferences.
 
     Returns:
-        tuple[list[str], str, str, str]: A tuple containing:
-            - file_globs: List of file glob patterns pointing to files to index
-            - file_exclude_regex: Regex pattern for excluding files from indexing
-            - command_name_ignore_regex: Regex pattern for excluding specific commands
-            - comment_placement: How to parse command descriptions ("best", "above", or "inline")
+        ConfigAnswers: The answer to each prompt.
 
     Note:
         Use this function when setting up halp's configuration for the first time or when
@@ -148,10 +155,18 @@ You can use globs to match files. For example, `~/.config/dotfiles/**/*.sh` will
 """,
     )
     comment_placement = Prompt.ask(
-        "Comment placement", choices=["best", "above", "inline"], default="best"
+        "Comment placement",
+        # The recommended choice comes first, unlike the order of the enum
+        choices=[CommentPlacement.BEST, CommentPlacement.ABOVE, CommentPlacement.INLINE],
+        default=CommentPlacement.BEST,
     )
 
-    return file_globs, file_exclude_regex, command_name_ignore_regex, comment_placement
+    return ConfigAnswers(
+        file_globs=file_globs,
+        file_exclude_regex=file_exclude_regex,
+        command_name_ignore_regex=command_name_ignore_regex,
+        comment_placement=CommentPlacement(comment_placement),
+    )
 
 
 def _render_toml_string(text: str) -> str:
@@ -162,30 +177,21 @@ def _render_toml_string(text: str) -> str:
     return json.dumps(text, ensure_ascii=False).replace("\x7f", "\\u007f")
 
 
-def render_settings(
-    *,
-    file_globs: list[str],
-    file_exclude_regex: str,
-    command_name_ignore_regex: str,
-    comment_placement: str,
-) -> dict[str, str]:
+def render_settings(answers: ConfigAnswers) -> dict[str, str]:
     """Render the user's answers as lines of TOML, to preview them and to save them.
 
     Args:
-        file_globs: Paths or globs of the files to index.
-        file_exclude_regex: Regex for files to leave out of the index.
-        command_name_ignore_regex: Regex for command names to leave out of the index.
-        comment_placement: Where comments that describe commands are.
+        answers: The answers to render.
 
     Returns:
         dict[str, str]: A `NAME = VALUE` line for each setting name.
     """
-    globs = ", ".join(_render_toml_string(file_glob) for file_glob in file_globs)
+    globs = ", ".join(_render_toml_string(file_glob) for file_glob in answers.file_globs)
     values = {
         "file_globs": f"[{globs}]",
-        "file_exclude_regex": _render_toml_string(file_exclude_regex),
-        "command_name_ignore_regex": _render_toml_string(command_name_ignore_regex),
-        "comment_placement": _render_toml_string(comment_placement),
+        "file_exclude_regex": _render_toml_string(answers.file_exclude_regex),
+        "command_name_ignore_regex": _render_toml_string(answers.command_name_ignore_regex),
+        "comment_placement": _render_toml_string(answers.comment_placement),
     }
     return {name: f"{name} = {value}" for name, value in values.items()}
 
@@ -245,15 +251,7 @@ def config_command(halp: Halp, cmd: ConfigCommand) -> None:
 
     pp.header("Create new configuration file")
     try:
-        file_globs, file_exclude_regex, command_name_ignore_regex, comment_placement = (
-            get_config_input()
-        )
-        setting_lines = render_settings(
-            file_globs=file_globs,
-            file_exclude_regex=file_exclude_regex,
-            command_name_ignore_regex=command_name_ignore_regex,
-            comment_placement=comment_placement,
-        )
+        setting_lines = render_settings(get_config_input())
 
         preview = "\n".join(setting_lines.values())
         display_section_panel("Completed Configuration", f"```toml\n{preview}\n```")
