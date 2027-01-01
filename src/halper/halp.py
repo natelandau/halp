@@ -54,7 +54,7 @@ class Halp:
     invoke="halper.cli.hide.hide_command",
     help="Hide subcommand by ID",
     description="""
-This command is helpful to hide commands that you don't want to see in the list of commands. Some commone use cases are:
+This command is helpful to hide commands that you don't want to see in the list of commands. Some common use cases are:
 - Multiple commands with the same name within your dotfiles
 - Private functions or aliases
 
@@ -76,7 +76,11 @@ class HideCommand:
     name="unhide",
     invoke="halper.cli.unhide.unhide_command",
     help="Unhide subcommand by ID",
-    description="You can get the ID of a command by running `halp list --full`",
+    description="""
+You can get the ID of a hidden command by running `halp list --hidden`
+
+You can unhide multiple commands by passing a comma separated list of IDs.
+    """,
 )
 class UnhideCommand:
     """Unhide subcommand."""
