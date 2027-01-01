@@ -8,10 +8,8 @@ from parsy import ParseError
 
 from halper.config import Config
 from halper.constants import UNCATEGORIZED_NAME
+from halper.models import Category, File
 from halper.utils.text_parsers import file_parser
-
-from .category import Category
-from .file import File
 
 
 class Parser:

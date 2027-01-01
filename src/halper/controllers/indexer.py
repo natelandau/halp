@@ -17,13 +17,14 @@ from halper.models import (
     CommandCategory,
     File,
     IndexResult,
-    Parser,
     TempCategory,
     TempCommand,
     TempCommandCategory,
     TempFile,
 )
 from halper.utils import db_clear_table_data, db_tables_have_data, errors
+
+from .parser import Parser
 
 
 class Indexer:

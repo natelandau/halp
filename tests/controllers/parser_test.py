@@ -5,7 +5,8 @@ import re
 import pytest
 
 from halper.constants import UNCATEGORIZED_NAME, CommandType
-from halper.models import Category, File, Parser
+from halper.controllers import Parser
+from halper.models import Category, File
 
 
 def test_parser_instantiation(make_config, fixture_file) -> None:
