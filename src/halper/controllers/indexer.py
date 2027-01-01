@@ -261,6 +261,7 @@ class Indexer:
 
             # Add categories to the database
             self._add_categories()
+            categories = list(Category.select())
 
             # Add files to the database
             try:
@@ -271,7 +272,7 @@ class Indexer:
 
             # Add commands to the database
             for file in track(File.select(), description="Processing files...", transient=True):
-                p = Parser(path=file.path, config=self.config)
+                p = Parser(path=file.path, config=self.config, categories=categories)
 
                 found_commands = p.parse()
                 self.result.files[Path(file.path)] = len(found_commands)

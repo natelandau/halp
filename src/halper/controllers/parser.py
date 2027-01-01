@@ -1,6 +1,7 @@
 """Parses files for commands and adds them to the database."""
 
 import re
+from collections.abc import Sequence
 from pathlib import Path
 
 from nclutils import pp
@@ -18,7 +19,9 @@ class Parser:
     This class handles parsing of command files, extracting relevant details like command names, code, and descriptions. It then categorizes these commands based on predefined patterns in the configuration before updating the database with this information.
     """
 
-    def __init__(self, *, path: Path | str, config: Config) -> None:
+    def __init__(
+        self, *, path: Path | str, config: Config, categories: Sequence[Category] | None = None
+    ) -> None:
         """Initialize the parser with a file path.
 
         Resolve the provided file path and set up the parser to process the file. Regexes
@@ -27,12 +30,16 @@ class Parser:
         Args:
             path (Path | str): The path of the file to parse.
             config (Config): The settings that select the commands to keep.
+            categories (Sequence[Category] | None): The categories to match commands against. Pass
+                them when parsing many files, to read them from the database once. Defaults to
+                every category in the database.
         """
         if isinstance(path, str):
             path = Path(path)
 
         self.path = path.expanduser().resolve()
         self.config = config
+        self.categories = list(Category.select()) if categories is None else categories
         self.regex_flags = re.IGNORECASE
         self.file = self._fetch_file_record()
 
@@ -82,7 +89,7 @@ class Parser:
         """
         matched_categories = [
             category
-            for category in Category.select()
+            for category in self.categories
             if any(
                 pattern and text and re.search(pattern, text, flags=self.regex_flags)
                 for pattern, text in (

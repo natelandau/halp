@@ -91,7 +91,7 @@ def command_table_view(
         )
         row_values = [
             c.name,
-            ", ".join(c.category_names),
+            ", ".join(c.category_names) if show_categories else "",
             description,
             c.command_type.title() if full_output else "",
             str(c.id) if full_output or show_hidden else "",
