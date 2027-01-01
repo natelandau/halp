@@ -82,7 +82,7 @@ halp --help
 
 ## Installation
 
-Note: Halp requires Python 3.10 or higher.
+Note: Halp requires Python 3.11 or higher.
 
 Install with [pipx](https://pipx.pypa.io/)
 
