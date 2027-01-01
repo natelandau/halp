@@ -2,6 +2,7 @@
 
 import os
 from enum import Enum, StrEnum
+from importlib.metadata import version
 from pathlib import Path
 
 PACKAGE_NAME = "halp"
@@ -28,7 +29,7 @@ USER_CONFIG_PATH = CONFIG_DIR / "config.toml"
 DEFAULT_CONFIG_PATH = PACKAGE_ROOT_PATH / "default_config.toml"
 DEV_CONFIG_PATH = PROJECT_ROOT_PATH / "dev-config.toml"
 DB_PATH = DATA_DIR / "halp.sqlite"
-VERSION = "0.1.0"
+VERSION = version("halper")
 UNCATEGORIZED_NAME = "uncategorized"
 
 
