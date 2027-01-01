@@ -59,6 +59,18 @@ class Parser:
 
         return file
 
+    def _read_text(self) -> str:
+        """Read the file, and keep its commands even when some bytes are not valid UTF-8.
+
+        Returns:
+            str: The file's text, with a replacement character for each invalid byte sequence.
+        """
+        try:
+            return self.path.read_text(encoding="utf-8")
+        except UnicodeDecodeError as e:
+            pp.warning(f"{self.path} is not valid UTF-8; replaced the invalid characters ({e})")
+            return self.path.read_text(encoding="utf-8", errors="replace")
+
     def _categorize_command(self, result: dict[str, str]) -> list[Category]:
         """Categorize a command based on regex patterns defined in categories.
 
@@ -107,7 +119,7 @@ class Parser:
 
         # Parse the file
         try:
-            results = file_parser(self.config.comment_placement).many().parse(self.path.read_text())
+            results = file_parser(self.config.comment_placement).many().parse(self._read_text())
         except ParseError as e:
             pp.trace(f"No commands found in file {self.path}: {e}")
             return categorized_commands

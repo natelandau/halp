@@ -323,3 +323,17 @@ def test_index_keeps_previous_index_when_no_files_match(
     for code, output in (hidden_after_failure, hidden_after_return):
         assert code == 0
         assert "greet" in output
+
+
+def test_index_reads_file_that_is_not_utf8(tmp_path, write_user_config, capsys) -> None:
+    """Verify a file with invalid UTF-8 is indexed, with a warning that names it."""
+    dotfile = tmp_path / "latin1.sh"
+    dotfile.write_bytes("alias brew='make coffee' # café\n".encode("latin-1"))
+    write_user_config(file_globs=[str(dotfile)])
+
+    with pytest.raises(cappa.Exit) as exc_info:
+        cappa.invoke(obj=Halp, argv=["index"])
+
+    assert exc_info.value.code == 0
+    assert Command.get().code == "make coffee"
+    assert dotfile.name in capsys.readouterr().err.replace("\n", "")
