@@ -8,19 +8,7 @@ from halper.constants import CommandType
 
 from .category import Category, CommandCategory
 from .connection import BaseModel
-from .file import File, TempFile
-
-
-class TempCommand(BaseModel):
-    """Temporary commands model."""
-
-    code = TextField()
-    command_type = TextField()
-    description = TextField(null=True)
-    file = ForeignKeyField(TempFile, backref="commands", null=True)
-    name = TextField(index=True)
-    hidden = BooleanField(default=False)
-    has_custom_description = BooleanField(default=False)
+from .file import File
 
 
 class Command(BaseModel):

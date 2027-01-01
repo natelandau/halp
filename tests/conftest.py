@@ -37,10 +37,6 @@ from halper.models import (
     Command,
     CommandCategory,
     File,
-    TempCategory,
-    TempCommand,
-    TempCommandCategory,
-    TempFile,
 )
 from halper.utils.database import HalpInfo
 
@@ -223,10 +219,6 @@ def mock_db(request) -> SqliteDatabase | None:
             CommandCategory,
             File,
             HalpInfo,
-            TempCategory,
-            TempCommand,
-            TempCommandCategory,
-            TempFile,
         ]
 
         db = SqliteDatabase(":memory:", regexp_function=True)

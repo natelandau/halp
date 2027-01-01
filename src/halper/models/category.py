@@ -27,17 +27,6 @@ class Category(BaseModel):
         return f"{self.__data__}"
 
 
-class TempCategory(BaseModel):
-    """Temporary categories model."""
-
-    name = TextField(unique=True)
-    description = TextField(null=True)
-    code_regex = TextField(null=True)
-    comment_regex = TextField(null=True)
-    command_name_regex = TextField(null=True)
-    path_regex = TextField(null=True)
-
-
 class CommandCategory(BaseModel):
     """Command categories model."""
 
@@ -48,11 +37,3 @@ class CommandCategory(BaseModel):
     def __str__(self) -> str:  # pragma: no cover
         """Return string representation of command category."""
         return f"{self.__data__}"
-
-
-class TempCommandCategory(BaseModel):
-    """Temporary command categories model."""
-
-    command = DeferredForeignKey("TempCommand", backref="categories")
-    category = ForeignKeyField(TempCategory, backref="commands")
-    is_custom = BooleanField(default=False)
