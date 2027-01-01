@@ -1,12 +1,34 @@
 # type: ignore
 """Fixtures for testing."""
 
+import atexit
+import os
+import sys
+import tempfile
 from collections.abc import Callable
 from pathlib import Path
 from textwrap import dedent
 
 import pytest
 from peewee import SqliteDatabase
+
+# halper reads the home and XDG folders once, at import. Redirect them first, so that code which
+# escapes a test's own patches still cannot reach the files of the person who runs the tests.
+if "halper" in sys.modules:
+    msg = "halper was imported before tests/conftest.py could redirect the home folder"
+    raise RuntimeError(msg)
+
+_sandbox = tempfile.TemporaryDirectory(prefix="halp-tests-")
+atexit.register(_sandbox.cleanup)
+_sandbox_home = Path(_sandbox.name).resolve()
+os.environ["HOME"] = str(_sandbox_home)
+for _variable, _folder in {
+    "XDG_CONFIG_HOME": ".config",
+    "XDG_DATA_HOME": ".local/share",
+    "XDG_STATE_HOME": ".local/state",
+    "XDG_CACHE_HOME": ".cache",
+}.items():
+    os.environ[_variable] = str(_sandbox_home / _folder)
 
 from halper.config import Config
 from halper.constants import CommentPlacement
