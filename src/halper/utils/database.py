@@ -54,8 +54,6 @@ def init_database(current_version: str) -> None:
         raise AppDirectoryError(msg)
 
     db = SqliteDatabase(settings.db_path, regexp_function=True)
-    db.connect()
-
     db.create_tables([Category, Command, CommandCategory, File, HalpInfo])
 
     # Add current version to the database
