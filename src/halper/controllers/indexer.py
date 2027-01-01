@@ -247,7 +247,9 @@ class Indexer:
                 code=command.code,
                 command_type=command.command_type,
                 description=command.description,
-                file=TempFile.get_or_none(TempFile.path == command.file.path) or None,
+                file=TempFile.get_or_none(TempFile.path == command.file.path)
+                if command.file
+                else None,
                 name=command.name,
                 hidden=command.hidden,
                 has_custom_description=command.has_custom_description,

@@ -44,7 +44,7 @@ def command_table_view(
     show_categories: bool = False,
     show_hidden: bool = False,
     full_output: bool = False,
-) -> Table:
+) -> Table | None:
     """Create a rich table displaying command information.
 
     Create a formatted table showing command details like name, categories, type and description. Useful for presenting command data in a clear, organized way with configurable display options.
@@ -57,7 +57,7 @@ def command_table_view(
         full_output (bool, optional): Show all available columns. Defaults to False.
 
     Returns:
-        Table: Rich Table object containing formatted command data, or None if no commands to display
+        Table | None: Rich Table object containing formatted command data, or None if no commands to display
 
     The table adapts its columns based on the display options:
     - Basic view shows command name and description
@@ -104,7 +104,7 @@ def command_table_view(
             description,
             c.command_type.title() if full_output else "",
             str(c.id) if full_output or show_hidden else "",
-            c.file.name if full_output else "",
+            c.file.name if full_output and c.file else "",
         ]
 
         table.add_row(
