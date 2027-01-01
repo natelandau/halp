@@ -51,7 +51,7 @@ def search_command(halp: Halp, cmd: SearchCommand) -> None:
             )
             raise cappa.Exit(code=0)
         except errors.MankierCommandNotFoundError:
-            (cmd.input_string) = cmd.input_string.split(" ")[0]
+            cmd.input_string = cmd.input_string.split(" ")[0]
 
     if cmd.regex or cmd.search_code:
         search_field = Command.code if cmd.search_code else Command.name

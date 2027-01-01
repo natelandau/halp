@@ -7,7 +7,6 @@ from pathlib import Path
 
 import cappa
 from nclutils import pp
-from peewee import Expression
 from rich.progress import track
 
 from halper.config import Config
@@ -18,12 +17,10 @@ from halper.models import (
     CommandCategory,
     File,
     IndexResult,
-    SavedCategoryLink,
-    SavedCommand,
-    SavedSettings,
 )
 from halper.utils import db_clear_table_data, db_tables_have_data, errors
 
+from .command_settings import restore_command_settings, save_command_settings
 from .parser import Parser
 
 NO_FILES_FOUND_MESSAGE = "No files found matching the globs in your configuration."
@@ -83,124 +80,6 @@ class Indexer:
         for file in files:
             File.get_or_create(name=file.name, path=file)
 
-    @staticmethod
-    def _is_from_file(file_path: str | None) -> Expression:
-        """Build a query condition that selects the commands indexed from the same file.
-
-        Compare paths, because a file can get a different ID each time the index is built.
-        """
-        if file_path is None:
-            return Command.file.is_null()
-        return Command.file << File.select().where(File.path == file_path)
-
-    @staticmethod
-    def _copy_command(command: Command) -> SavedCommand:
-        """Copy a command's settings out of the database."""
-        return SavedCommand(
-            name=command.name,
-            code=command.code,
-            file_path=command.file.path if command.file else None,
-            description=command.description,
-            hidden=command.hidden,
-            has_custom_description=command.has_custom_description,
-        )
-
-    def _save_settings(self) -> SavedSettings:
-        """Copy the user's settings out of the database, before the index is cleared.
-
-        Returns:
-            SavedSettings: The hidden commands, custom descriptions, and custom category links.
-        """
-        commands = Command.select().where(Command.hidden | Command.has_custom_description)
-        custom_links = CommandCategory.select().where(CommandCategory.is_custom)
-
-        settings = SavedSettings(
-            commands=tuple(self._copy_command(command) for command in commands),
-            category_links=tuple(
-                SavedCategoryLink(
-                    command=self._copy_command(self._first_duplicate(link.command)),
-                    category_name=link.category.name,
-                )
-                for link in custom_links
-            ),
-        )
-        pp.debug("Transferred data to temporary tables")
-        return settings
-
-    @staticmethod
-    def _first_duplicate(command: Command) -> Command:
-        """Find the first command in a file with the same name and code.
-
-        A custom category on any of the duplicates goes to the first one.
-        """
-        return (
-            Command.select()
-            .where(
-                (Command.name == command.name)
-                & (Command.code == command.code)
-                & (Command.file == command.file)
-            )
-            .order_by(Command.id)
-            .get()
-        )
-
-    def _restore_settings(self, settings: SavedSettings) -> None:
-        """Apply the user's saved settings to the new index.
-
-        Args:
-            settings (SavedSettings): The settings copied before the index was cleared.
-        """
-        for saved in settings.commands:
-            is_same_command = (
-                (Command.name == saved.name)
-                & (Command.code == saved.code)
-                & self._is_from_file(saved.file_path)
-            )
-            new_values: dict[str, str | bool | None] = {}
-            restored: list[str] = []
-
-            if saved.hidden:
-                new_values["hidden"] = True
-                restored.append("hidden status")
-            if saved.has_custom_description:
-                new_values["description"] = saved.description
-                new_values["has_custom_description"] = True
-                restored.append("custom description")
-            else:
-                # A custom description is not in the file, so only an original one can match
-                is_same_command &= Command.description == saved.description
-
-            num_rows = Command.update(**new_values).where(is_same_command).execute()
-
-            message = f"Persist {' and '.join(restored)} for: {saved.name}"
-            if num_rows > 1:
-                message += f". {num_rows} commands matched."
-            pp.trace(message)
-
-        for link in settings.category_links:
-            command = Command.get_or_none(
-                (Command.name == link.command.name)
-                & (Command.code == link.command.code)
-                & self._is_from_file(link.command.file_path)
-                & (Command.description == link.command.description)
-                & (Command.hidden == link.command.hidden)
-                & (Command.has_custom_description == link.command.has_custom_description)
-            )
-            category = Category.get_or_none(name=link.category_name)
-
-            if not command or not category:
-                continue
-
-            CommandCategory.delete().where(
-                (CommandCategory.command == command) & (CommandCategory.category != category)
-            ).execute()
-
-            CommandCategory.create(command=command, category=category, is_custom=True)
-
-            pp.trace(f"Persist custom category for: {link.command.name}")
-
-        pp.debug("Merged old and new data")
-
     def _add_categories(self) -> None:
         """Add categories from the configuration file to the database.
 
@@ -254,7 +133,7 @@ class Indexer:
             cappa.Exit: If no files are found matching the configured globs.
         """
         with Command._meta.database.atomic():  # noqa: SLF001
-            saved_settings = None if self.rebuild else self._save_settings()
+            saved_settings = None if self.rebuild else save_command_settings()
 
             db_clear_table_data([File, Category, Command, CommandCategory])
 
@@ -280,9 +159,7 @@ class Indexer:
                 pp.trace(f"Add {len(found_commands)} commands from '{file.path}'")
 
             if saved_settings:
-                self._restore_settings(saved_settings)
+                restore_command_settings(saved_settings)
+                pp.debug("Dropped temporary tables")
 
             self.result.total_commands = Command.select().count()
-
-            if saved_settings:
-                pp.debug("Dropped temporary tables")

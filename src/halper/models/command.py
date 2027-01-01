@@ -24,11 +24,6 @@ class Command(BaseModel):
         return f"{self.__data__}"
 
     @property
-    def escaped_desc(self) -> str:
-        """Return the description with opening brackets escaped, so rich does not read them as markup."""
-        return self.description.replace("[", "\\[") if self.description else ""
-
-    @property
     def category_names(self) -> list[str]:
         """Return a list of category names associated with this command.
 

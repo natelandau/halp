@@ -40,31 +40,21 @@ def index_command_view(result: IndexResult, *, show_all_files: bool = False) -> 
         grid.add_row("📁", f"{count}", Markdown(f"{FILES_FOUND_LABEL} in `{glob_path}`"))
 
     for file_path, count in result.files.items():
+        if count and not show_all_files:
+            continue
+
+        resolved_path = file_path.expanduser().resolve()
         file_path_display = (
-            f"~/{file_path.expanduser().resolve().relative_to(Path.home())}"
-            if str(Path.home()) in str(file_path.expanduser().resolve())
+            f"~/{resolved_path.relative_to(Path.home())}"
+            if str(Path.home()) in str(resolved_path)
             else file_path
         )
-
-        if count == 0:
-            grid.add_row(
-                "🤷",
-                "[dim]0[/dim]",
-                Markdown(
-                    markup=f"{COMMANDS_INDEXED_IN_LABEL} `{file_path_display}`",
-                    style="dim",
-                ),
-            )
-        elif show_all_files:
-            label = COMMAND_INDEXED_IN_LABEL if count == 1 else COMMANDS_INDEXED_IN_LABEL
-            grid.add_row(
-                "🔍",
-                f"[dim]{count}[/dim]",
-                Markdown(
-                    markup=f"{label} `{file_path_display}`",
-                    style="dim",
-                ),
-            )
+        label = COMMAND_INDEXED_IN_LABEL if count == 1 else COMMANDS_INDEXED_IN_LABEL
+        grid.add_row(
+            "🔍" if count else "🤷",
+            f"[dim]{count}[/dim]",
+            Markdown(markup=f"{label} `{file_path_display}`", style="dim"),
+        )
 
     grid.add_row(
         "✅", f"[bold]{result.total_commands}[/bold]", f"[bold]{COMMANDS_INDEXED_LABEL}[/bold]"

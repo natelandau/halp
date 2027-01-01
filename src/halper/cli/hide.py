@@ -19,7 +19,7 @@ def hide_command(halp: Halp, cmd: HideCommand) -> None:
         cappa.Exit: Exit with code 0 when done, or with code 1 if the settings cannot load or an
             ID is invalid.
     """
-    initialize_subcommand(halp=halp, subcommand=cmd, require_db_content=False)
+    initialize_subcommand(halp=halp, subcommand=cmd)
 
     set_commands_hidden(command_ids=cmd.commands, hidden=True)
 

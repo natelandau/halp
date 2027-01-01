@@ -2,6 +2,7 @@
 
 import re
 from collections.abc import Sequence
+from dataclasses import asdict
 from pathlib import Path
 
 from nclutils import pp
@@ -118,14 +119,13 @@ class Parser:
         """
         command_name_ignore_regex = self.config.command_name_ignore_regex
 
-        categorized_commands: list[CategorizedCommand] = []
-
         try:
             commands = file_parser(self.config.comment_placement).many().parse(self._read_text())
         except ParseError as e:
             pp.trace(f"No commands found in file {self.path}: {e}")
-            return categorized_commands
+            return []
 
+        categorized_commands: list[CategorizedCommand] = []
         for command in commands:
             if command_name_ignore_regex and re.search(
                 pattern=command_name_ignore_regex, string=command.name, flags=self.regex_flags
@@ -135,10 +135,7 @@ class Parser:
 
             categorized_commands.append(
                 CategorizedCommand(
-                    name=command.name,
-                    code=command.code,
-                    description=command.description,
-                    command_type=command.command_type,
+                    **asdict(command),
                     categories=self._categorize_command(command),
                     file=self.file,
                 )

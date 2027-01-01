@@ -6,7 +6,7 @@ from nclutils import pp
 from halper.controllers import fetch_categories, fetch_commands_from_category
 from halper.halp import Halp, ListCommand
 from halper.models import Command
-from halper.views import category_count_view, column_view, command_table_view
+from halper.views import category_count_view, category_title, column_view, command_table_view
 
 from .helpers import initialize_subcommand
 
@@ -62,9 +62,7 @@ def list_command(halp: Halp, cmd: ListCommand) -> None:
                 full_output=cmd.full,
                 show_categories=False,
                 show_hidden=cmd.show_hidden,
-                title=f"[bold underline]{category.name}[/bold underline]\n{category.description}"
-                if category.description
-                else category.name,
+                title=category_title(category),
             )
             if table:
                 pp.console().print(table)

@@ -77,7 +77,7 @@ def get_regex(prompt: str) -> str:
         pp.error(f"'{text}' is invalid; expected a valid regex ({error})")
 
 
-def display_section_panel(title: str, content: str, width: int = 100) -> None:
+def display_section_panel(title: str, content: str) -> None:
     """Display a rich panel containing markdown formatted content.
 
     Create and display a panel with a title and markdown content using Rich's Panel and Markdown components.
@@ -85,9 +85,8 @@ def display_section_panel(title: str, content: str, width: int = 100) -> None:
     Args:
         title (str): The title text to display at the top of the panel
         content (str): The markdown formatted content to display inside the panel
-        width (int, optional): The width of the panel in characters. Defaults to 100.
     """
-    panel = Panel(renderable=Markdown(content), width=width, title=title)
+    panel = Panel(renderable=Markdown(content), width=100, title=title)
     pp.console().print("\n", panel)
 
 

@@ -9,6 +9,31 @@ from . import errors
 from .utilities import strip_last_two_lines
 
 
+def _fetch(*, url: str, params: dict[str, str] | None = None) -> httpx.Response:
+    """Request a page from mankier.com, and stop the run if the request fails.
+
+    Args:
+        url (str): The address to request.
+        params (dict[str, str] | None): The query parameters. Defaults to None.
+
+    Returns:
+        httpx.Response: The successful response.
+
+    Raises:
+        cappa.Exit: If there is an error contacting mankier.com.
+    """
+    try:
+        response = httpx.get(url=url, params=params, timeout=15)
+    except Exception as e:
+        raise cappa.Exit(code=1) from e
+
+    if response.status_code != 200:  # noqa: PLR2004
+        pp.error(f"Error contacting mankier.com: {response.status_code}")
+        raise cappa.Exit(code=1)
+
+    return response
+
+
 def get_mankier_description(input_string: str) -> str:
     """Query mankier.com for a command's description.
 
@@ -24,14 +49,7 @@ def get_mankier_description(input_string: str) -> str:
     """
     url = f"https://www.mankier.com/api/v2/mans/{input_string.split(sep=' ', maxsplit=1)[0]}.1/sections/Description"
 
-    try:
-        response = httpx.get(url=url, timeout=15)
-    except Exception as e:
-        raise cappa.Exit(code=1) from e
-
-    if response.status_code != 200:  # noqa: PLR2004
-        pp.error(f"Error contacting mankier.com: {response.status_code}")
-        raise cappa.Exit(code=1)
+    response = _fetch(url=url)
 
     if "html" not in response.json():
         raise errors.MankierCommandNotFoundError(input_string)
@@ -53,15 +71,6 @@ def get_mankier_explanation(input_string: str) -> str:
         cappa.Exit: If there is an error contacting mankier.com.
     """
     url = "https://www.mankier.com/api/v3/explain/"
-    params = {"q": input_string}
-
-    try:
-        response = httpx.get(url=url, params=params, timeout=15)
-    except Exception as e:
-        raise cappa.Exit(code=1) from e
-
-    if response.status_code != 200:  # noqa: PLR2004
-        pp.error(f"Error contacting mankier.com: {response.status_code}")
-        raise cappa.Exit(code=1)
+    response = _fetch(url=url, params={"q": input_string})
 
     return strip_last_two_lines(response.text)

@@ -8,6 +8,11 @@ from halper.constants import CommandType
 from halper.models import Command
 
 
+def escape_description(command: Command) -> str:
+    """Return a command's description, with brackets that rich does not read as markup."""
+    return command.description.replace("[", "\\[") if command.description else ""
+
+
 def code_syntax(command: Command, *, padding: bool = False) -> Syntax:
     """Highlight a command's code as shell script.
 
@@ -57,7 +62,7 @@ def _command_detail_table(command: Command, *, found_in_tldr: bool = False) -> T
     grid.add_column()
     grid.add_row("Command:", f"[bold]{command.name}[/bold]")
     grid.add_row("Halp ID #:", f"[cyan]{command.id!s}[/cyan]", style="dim")
-    grid.add_row("Description:", command.escaped_desc)
+    grid.add_row("Description:", escape_description(command))
     grid.add_row("Categories:", ", ".join(command.category_names))
     grid.add_row("Type:", command.command_type.title())
     grid.add_row("File:", f"[dim]{command.file.path if command.file else ''}[/dim]")

@@ -1,14 +1,20 @@
 """Views for list subcommand."""
 
+from typing import TYPE_CHECKING
+
 from rich import box
 from rich.columns import Columns
+from rich.syntax import Syntax
 from rich.table import Table
 
 from halper.constants import CommandType
-from halper.models import Command
+from halper.models import Category, Command
 from halper.utils import pluralize
 
-from .commands import code_syntax
+from .commands import code_syntax, escape_description
+
+if TYPE_CHECKING:
+    from collections.abc import Callable
 
 CATEGORY_HEADER = "Category"
 COMMAND_COUNT_HEADER = "# Commands"
@@ -32,6 +38,29 @@ def column_view(strings: list[str], name: str) -> Columns:
         expand=True,
         title=f"[bold underline]{len(strings)} {pluralize(noun=name, count=len(strings))}[/bold underline]",
     )
+
+
+def _describe_command(command: Command) -> str | Syntax:
+    """Return the description, or the code of an alias or export that has none."""
+    if command.description:
+        return escape_description(command)
+    if command.command_type in {CommandType.ALIAS.name, CommandType.EXPORT.name}:
+        return code_syntax(command)
+    return ""
+
+
+def category_title(category: Category) -> str:
+    """Return the title for a category's table, with its description if it has one.
+
+    Args:
+        category (Category): The category that the table lists.
+
+    Returns:
+        str: The title, as rich markup.
+    """
+    if category.description:
+        return f"[bold underline]{category.name}[/bold underline]\n{category.description}"
+    return category.name
 
 
 def command_table_view(
@@ -69,40 +98,29 @@ def command_table_view(
         caption=f"{len(commands)} {pluralize(noun='command', count=len(commands))}",
         caption_justify="right",
     )
-    columns = [
-        ("Command", "bold", True),
-        (CATEGORY_HEADER, "dim", show_categories),
-        ("Description", "", True),
-        ("Type", "dim", full_output),
-        ("ID", "dim cyan", full_output or show_hidden),
-        ("File", "dim", full_output),
+    columns: list[tuple[str, str, bool, Callable[[Command], str | Syntax]]] = [
+        ("Command", "bold", True, lambda command: command.name),
+        (
+            CATEGORY_HEADER,
+            "dim",
+            show_categories,
+            lambda command: ", ".join(command.category_names),
+        ),
+        ("Description", "", True, _describe_command),
+        ("Type", "dim", full_output, lambda command: command.command_type.title()),
+        ("ID", "dim cyan", full_output or show_hidden, lambda command: str(command.id)),
+        ("File", "dim", full_output, lambda command: command.file.name if command.file else ""),
+    ]
+    # Skip hidden columns before rendering, because some cells need a database query
+    visible_columns = [
+        (header, style, render) for header, style, is_visible, render in columns if is_visible
     ]
 
-    for column in columns:
-        name, style, display = column
-        if display:
-            table.add_column(header=name, style=style)
+    for header, style, _ in visible_columns:
+        table.add_column(header=header, style=style)
 
-    for c in commands:
-        description = (
-            c.escaped_desc
-            if c.description
-            else code_syntax(c)
-            if c.command_type in {CommandType.ALIAS.name, CommandType.EXPORT.name}
-            else ""
-        )
-        row_values = [
-            c.name,
-            ", ".join(c.category_names) if show_categories else "",
-            description,
-            c.command_type.title() if full_output else "",
-            str(c.id) if full_output or show_hidden else "",
-            c.file.name if full_output and c.file else "",
-        ]
-
-        table.add_row(
-            *[value for value, (_, _, display) in zip(row_values, columns, strict=False) if display]
-        )
+    for command in commands:
+        table.add_row(*[render(command) for _, _, render in visible_columns])
 
     return table
 
