@@ -1,6 +1,6 @@
 ---
 # https://pre-commit.com
-default_install_hook_types: [commit-msg, pre-commit]
+default_install_hook_types: [commit-msg, pre-commit, pre-push]
 default_stages: [pre-commit, manual]
 fail_fast: true
 repos:
@@ -111,15 +111,11 @@ repos:
         pass_filenames: false
         types: [python]
 
+      # The gate in duties.py skips this when nothing the tests read has changed
       - id: pytest
         name: pytest
-        entry: pytest -c pyproject.toml src/
+        entry: uv run duty test
         language: system
         pass_filenames: false
-        files: |
-          (?x)^(
-          src/|
-          tests/|
-          uv\.lock|
-          pyproject\.toml
-          )
+        always_run: true
+        stages: [pre-commit, pre-push]

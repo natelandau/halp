@@ -46,17 +46,6 @@ STUB_CATEGORIES = {
 }
 
 
-@pytest.fixture(autouse=True)
-def mock_initialize_subcommand(mocker, tmp_path):
-    """Mock the initialization of the halp config file for testing to allow tests to run without a real config file.
-
-    This fixture automatically runs before each test to create a temporary config file and patch the USER_CONFIG_PATH. This ensures tests have a clean, isolated config environment without affecting the real user config.
-    """
-    path_to_config = tmp_path / "halp.toml"
-    path_to_config.touch()
-    mocker.patch("halper.cli.helpers.USER_CONFIG_PATH", path_to_config)
-
-
 def test_index_no_matching_files(mock_files, mock_config, capsys, debug) -> None:
     """Verify that index command handles missing files gracefully."""
     # Given: Configure test environment with non-existent file pattern
