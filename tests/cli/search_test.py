@@ -3,31 +3,55 @@
 import re
 
 import cappa
+import httpx
 import pytest
 
 from halper.halp import Halp
 from halper.utils import settings
 
+# Saved from mankier.com for `ls -l`, with the description shortened
+MANKIER_EXPLANATION = """
+ls(1)
+  list directory contents
+
+  -l (-l)
+    use a long listing format
+                                                    https://www.mankier.com/1/ls
+
+"""
+MANKIER_DESCRIPTION_HTML = (
+    "<section><h2>Description</h2><p>List information about the FILEs.</p></section>"
+)
+
 
 @pytest.fixture(autouse=True)
 def mock_third_party_calls(mocker):
-    """Mock the calls to mankier and tldr so we don't make calls to the internet or installed binaries during testing."""
-    mocker.patch("halper.cli.search.get_mankier_table", return_value="Mocked mankier table")
+    """Replace mankier responses and tldr so tests use neither the internet nor installed binaries."""
+
+    def respond(url: str, **_kwargs) -> httpx.Response:
+        if "explain" in url:
+            return httpx.Response(200, text=MANKIER_EXPLANATION)
+        return httpx.Response(200, json={"html": MANKIER_DESCRIPTION_HTML})
+
+    mocker.patch("halper.utils.mankier.httpx.get", side_effect=respond)
     mocker.patch("halper.cli.search.get_tldr_command", return_value=False)
 
 
 def test_mankier_table(mock_config, capsys, populate_db, debug) -> None:
-    """Verify that the mankier table is displayed on commands with a space."""
+    """Verify that the mankier table explains a command that has options."""
     # Given: Default settings
     settings.update(mock_config())
 
-    # When: Search for a specific command
-    with pytest.raises(cappa.Exit):
-        cappa.invoke(obj=Halp, argv=["search", "two parts"])
+    # When: Search for a command with an option
+    with pytest.raises(cappa.Exit) as exc_info:
+        cappa.invoke(obj=Halp, argv=["search", "ls -l"])
 
-    # Then: Display the mankier table
+    # Then: Display the description and explanation without the link footer
     output = capsys.readouterr().out
-    assert "Mocked mankier table" in output
+    assert exc_info.value.code == 0
+    assert "List information about the FILEs." in output
+    assert "use a long listing format" in output
+    assert "https://www.mankier.com" not in output
 
 
 def test_list_single_command(mock_config, capsys, populate_db, debug) -> None:
