@@ -9,12 +9,7 @@ from halper.models import Command
 from halper.utils import pluralize
 
 
-def column_view(
-    strings: list[str],
-    name: str,
-    *,
-    equal_width: bool = True,
-) -> Columns:
+def column_view(strings: list[str], name: str) -> Columns:
     """Create a formatted column view for displaying strings in a terminal.
 
     Create a Rich Columns object that displays a list of strings in a formatted column layout with an auto-generated title showing the count. Useful for presenting lists of items in an organized, space-efficient way with consistent column widths.
@@ -22,14 +17,13 @@ def column_view(
     Args:
         strings (list[str]): List of strings to display in columns
         name (str): Singular form of the item name, used to generate plural title
-        equal_width (bool, optional): Force all columns to have equal width. Defaults to True.
 
     Returns:
         Columns: Rich Columns object configured with the provided strings and formatting
     """
     return Columns(
         strings,
-        equal=equal_width,
+        equal=True,
         expand=True,
         title=f"[bold underline]{len(strings)} {pluralize(name, len(strings))}[/bold underline]",
     )

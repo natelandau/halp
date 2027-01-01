@@ -57,7 +57,6 @@ def alias_parser(comment_placement: CommentPlacement) -> Parser:
         yield alias_identifier
         name = yield alias_name
 
-        quotation = None
         quotation = yield QUOTE.optional()
 
         if quotation == "'":
@@ -111,7 +110,6 @@ def export_parser(comment_placement: CommentPlacement) -> Parser:
         yield export_identifier
         name = yield export_name
 
-        quotation = None
         quotation = yield QUOTE.optional()
         if quotation == "'":
             value = yield regex(r"[^']+") << string("'")
@@ -260,17 +258,13 @@ def file_parser(comment_placement: CommentPlacement) -> Parser:
         yield NEWLINE.optional()
 
         # Find matching commands
-        parser_results: tuple[CommandType, dict[str, str | CommandType]] | None = (
+        parser_results: tuple[CommandType, dict[str, str | CommandType]] = (
             yield alias.tag(CommandType.ALIAS)
             | export.tag(CommandType.EXPORT)
             | function.tag(CommandType.FUNCTION)
         )
 
         # Add the tag to the result dictionary
-        if parser_results is None:
-            msg = "Parser results should not be None"
-            raise ValueError(msg)
-
         result: dict[str, str | CommandType] = parser_results[1]
         result["command_type"] = parser_results[0]
 

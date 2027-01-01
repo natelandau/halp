@@ -203,14 +203,11 @@ class Indexer:
         self.result.categories.extend(category_names)
 
     @staticmethod
-    def _add_commands(command_list: list[dict]) -> int:
+    def _add_commands(command_list: list[dict]) -> None:
         """Insert a list of command details into the database.
 
         Args:
             command_list (list[dict]): List of command details to be added.
-
-        Returns:
-            int: The number of commands successfully added to the database.
         """
         for command in command_list:
             row = Command.insert(
@@ -224,8 +221,6 @@ class Indexer:
             CommandCategory.insert_many(
                 [{"command": row, "category": category} for category in command["categories"]]
             ).execute()
-
-        return len(command_list)
 
     def _create_temporary_tables(self) -> None:
         """Create temporary tables for storing file and category data during the indexing process."""

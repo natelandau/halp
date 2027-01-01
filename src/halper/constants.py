@@ -39,7 +39,6 @@ class CommandType(StrEnum):
 
     ALIAS = "alias"
     FUNCTION = "function"
-    SCRIPT = "script"
     EXPORT = "export"
 
 

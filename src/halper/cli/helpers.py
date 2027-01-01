@@ -4,7 +4,6 @@ from typing import TypeAlias
 
 import cappa
 from nclutils import pp
-from nclutils.utils import check_python_version
 
 from halper import constants
 from halper.config import Config, ConfigError, load_config
@@ -27,14 +26,11 @@ Subcommand: TypeAlias = (
 
 
 def prepare_subcommand(*, halp: Halp, subcommand: Subcommand) -> None:
-    """Configure output and check the Python version, for a subcommand that needs no settings.
+    """Configure output for a subcommand that needs no settings.
 
     Args:
         halp: The command line arguments that apply to every subcommand.
         subcommand: The subcommand to run.
-
-    Raises:
-        cappa.Exit: Exit with code 1 if the Python version is less than 3.11.
     """
     pp.configure(
         verbosity=1
@@ -43,10 +39,6 @@ def prepare_subcommand(*, halp: Halp, subcommand: Subcommand) -> None:
         if halp.verbosity == PrintLevel.TRACE
         else 0
     )
-
-    if not check_python_version(3, 11):
-        pp.error("Python version must be >= 3.11")
-        raise cappa.Exit(code=1)
 
     pp.trace(f"Halper v{VERSION} Trace")
     pp.trace(f"Propagated Args: {halp.__dict__}")

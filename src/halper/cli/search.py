@@ -24,7 +24,7 @@ def search_command(halp: Halp, cmd: SearchCommand) -> None:
     """Search subcommand.
 
     Raises:
-        cappa.Exit: Exit with code 1 if Python version check fails, no commands are indexed, or with code 0 after successful command execution
+        cappa.Exit: Exit with code 1 if no commands are indexed, or with code 0 after successful command execution
     """
     initialize_subcommand(halp=halp, subcommand=cmd, require_db_content=True)
 
