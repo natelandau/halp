@@ -2,14 +2,12 @@
 
 from pathlib import Path
 
-import inflect
 from nclutils import pp
 from rich.markdown import Markdown
 from rich.table import Table
 
 from halper.models import IndexResult
-
-p = inflect.engine()
+from halper.utils import pluralize
 
 
 def index_command_view(result: IndexResult, *, show_all_files: bool = False) -> None:
@@ -49,7 +47,7 @@ def index_command_view(result: IndexResult, *, show_all_files: bool = False) -> 
                 "🔍",
                 f"[dim]{count}[/dim]",
                 Markdown(
-                    f"{p.plural('Command', count)} indexed in `{file_path_display}`",
+                    f"{pluralize('Command', count)} indexed in `{file_path_display}`",
                     style="dim",
                 ),
             )
