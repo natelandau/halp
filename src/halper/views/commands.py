@@ -1,16 +1,12 @@
 """Views for commands."""
 
 from nclutils import pp
+from rich.markup import escape
 from rich.syntax import Syntax
 from rich.table import Table
 
 from halper.constants import CommandType
 from halper.models import Command
-
-
-def escape_description(command: Command) -> str:
-    """Return a command's description, with brackets that rich does not read as markup."""
-    return command.description.replace("[", "\\[") if command.description else ""
 
 
 def code_syntax(command: Command, *, padding: bool = False) -> Syntax:
@@ -60,16 +56,16 @@ def _command_detail_table(command: Command, *, found_in_tldr: bool = False) -> T
     grid = Table.grid(expand=False, padding=(0, 1))
     grid.add_column(style="bold")
     grid.add_column()
-    grid.add_row("Command:", f"[bold]{command.name}[/bold]")
+    grid.add_row("Command:", f"[bold]{escape(command.name)}[/bold]")
     grid.add_row("Halp ID #:", f"[cyan]{command.id!s}[/cyan]", style="dim")
-    grid.add_row("Description:", escape_description(command))
-    grid.add_row("Categories:", ", ".join(command.category_names))
+    grid.add_row("Description:", escape(command.description or ""))
+    grid.add_row("Categories:", escape(", ".join(command.category_names)))
     grid.add_row("Type:", command.command_type.title())
-    grid.add_row("File:", f"[dim]{command.file.path if command.file else ''}[/dim]")
+    grid.add_row("File:", f"[dim]{escape(command.file.path) if command.file else ''}[/dim]")
     if command.hidden:
         grid.add_row("Marked as hidden:", "Yes")
     if found_in_tldr:
-        grid.add_row("TLDR:", f"View TLDR entry with [code]tldr {command.name}[/code]")
+        grid.add_row("TLDR:", f"View TLDR entry with [code]tldr {escape(command.name)}[/code]")
     grid.add_row("Code:", code_syntax(command=command, padding=True))
     return grid
 

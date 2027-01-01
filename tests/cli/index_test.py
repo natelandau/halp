@@ -345,3 +345,24 @@ def test_index_reads_file_that_is_not_utf8(tmp_path, write_user_config, capsys) 
     assert exc_info.value.code == 0
     assert Command.get().code == "make coffee"
     assert dotfile.name in capsys.readouterr().err.replace("\n", "")
+
+
+def test_index_reports_file_beside_home_folder(
+    tmp_path, write_user_config, monkeypatch, capsys
+) -> None:
+    """Verify a folder whose name starts with the home folder's name is not taken for it."""
+    monkeypatch.setenv("HOME", str(tmp_path / "nate"))
+    # Wide enough to show a long temporary path in full
+    monkeypatch.setenv("COLUMNS", "400")
+    folder = tmp_path / "nate2"
+    folder.mkdir()
+    (folder / "a.sh").write_text("echo hi\n")
+    write_user_config(file_globs=[f"{folder}/*.sh"])
+
+    with pytest.raises(cappa.Exit) as exc_info:
+        cappa.invoke(obj=Halp, argv=["index"])
+
+    output = capsys.readouterr().out
+    assert exc_info.value.code == 0
+    assert str(folder / "a.sh") in output
+    assert "~" not in output

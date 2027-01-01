@@ -8,6 +8,7 @@ import pytest
 from halper.cli.helpers import NO_INDEXED_COMMANDS_MESSAGE
 from halper.cli.list import NO_CATEGORY_FOUND_MESSAGE
 from halper.halp import Halp
+from halper.models import Category, Command, CommandCategory, File
 from halper.views.list import CATEGORY_HEADER, COMMAND_COUNT_HEADER
 
 
@@ -167,3 +168,38 @@ def test_list_hidden_commands_in_category(capsys, populate_db, debug) -> None:
     output = capsys.readouterr().out
     assert "alias4" in output
     assert "None" not in output
+
+
+@pytest.mark.parametrize(
+    ("arguments", "expected"),
+    [
+        (["list", "tools"], ["tools[one]", "uses [/tmp]", "run[two]", "if [ -f x ] or [three]"]),
+        (["list", "--full"], ["run[two]", "tools[one]", "if [ -f x ] or [three]", "a[four].sh"]),
+        (["list", "tools", "--short"], ["tools[one]", "run[two]"]),
+        (["list", "--list-categories"], ["tools[one]"]),
+        (
+            ["search", "run[two]"],
+            ["run[two]", "tools[one]", "if [ -f x ] or [three]", "/d[five]/a[four].sh"],
+        ),
+    ],
+)
+def test_square_brackets_are_shown(capsys, mocker, debug, arguments, expected) -> None:
+    """Verify text with square brackets is shown as written."""
+    mocker.patch("halper.cli.search.get_tldr_command", return_value=False)
+    category = Category.create(name="tools[one]", description="uses [/tmp]")
+    command = Command.create(
+        name="run[two]",
+        code="ls",
+        description="if [ -f x ] or [three]",
+        command_type="ALIAS",
+        file=File.create(name="a[four].sh", path="/d[five]/a[four].sh"),
+    )
+    CommandCategory.create(command=command, category=category)
+
+    with pytest.raises(cappa.Exit) as exc_info:
+        cappa.invoke(obj=Halp, argv=arguments)
+
+    output = capsys.readouterr().out
+    assert exc_info.value.code == 0
+    assert [text for text in expected if text not in output] == []
+    assert "\\" not in output
