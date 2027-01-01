@@ -160,6 +160,5 @@ class Indexer:
 
             if saved_settings:
                 restore_command_settings(saved_settings)
-                pp.debug("Dropped temporary tables")
 
             self.result.total_commands = Command.select().count()

@@ -77,7 +77,7 @@ def save_command_settings() -> SavedSettings:
             for link in custom_links
         ),
     )
-    pp.debug("Transferred data to temporary tables")
+    pp.debug("Saved command settings")
     return settings
 
 
