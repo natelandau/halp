@@ -15,9 +15,7 @@ NEWLINE = regex(r"[\n\r]+").desc("newline")
 EOL = WS.optional() >> NEWLINE
 QUOTE = regex(r"['\"]")  # Match either a single or double quote
 COMMENT_ON_LINE = WS.optional() >> string("#") >> WS.optional() >> regex(r"[^\n\r]*")
-STANDALONE_COMMENT = (
-    NEWLINE.many() >> WS.optional() >> string("#") >> WS.optional() >> regex(r"[^\n\r]*")
-)
+STANDALONE_COMMENT = NEWLINE.many() >> COMMENT_ON_LINE
 
 
 def _choose_description(
@@ -31,86 +29,33 @@ def _choose_description(
     return inline or above
 
 
-def alias_parser(comment_placement: CommentPlacement) -> Parser:
-    """Build a parser that extracts an alias definition.
-
-    Match `alias NAME=VALUE`, with optional quotes around the value.
+def _assignment_parser(
+    *, keyword: CommandType, name_pattern: str, comment_placement: CommentPlacement
+) -> Parser:
+    """Build a parser for `KEYWORD NAME=VALUE`, the form that aliases and exports share.
 
     Args:
-        comment_placement: Where to look for the comment that describes the command. BEST looks
-            in both places and favors the inline comment.
+        keyword: The type of command to match. Its value is the keyword in the file.
+        name_pattern: Regex for the characters that a name can have.
+        comment_placement: Where to look for the comment that describes the command.
 
     Returns:
         Parser: Gives a `ParsedCommand`.
     """
 
     @generate
-    def parse_alias() -> Generator[Parser, Any, ParsedCommand]:
+    def parse_assignment() -> Generator[Parser, Any, ParsedCommand]:
         # Grammar
-        alias_identifier = WS.optional() >> regex(r"alias", flags=re.IGNORECASE) << WS
-        alias_name = regex(r"[^=\s\\\$`]+") << string("=")
+        identifier = WS.optional() >> regex(keyword.value, flags=re.IGNORECASE) << WS
+        assignment_name = regex(name_pattern) << string("=")
 
         # Parse
         above_comment = yield STANDALONE_COMMENT.optional()
 
         yield NEWLINE.optional()
 
-        yield alias_identifier
-        name = yield alias_name
-
-        quotation = yield QUOTE.optional()
-
-        if quotation == "'":
-            value = yield regex(r"[^']+") << string("'")
-        elif quotation == '"':
-            value = yield regex(r'[^"]+') << string('"')
-        elif quotation is None:
-            value = yield regex(r"[^\s\n]+")
-
-        inline_comment = yield COMMENT_ON_LINE.optional()
-
-        yield NEWLINE.optional()
-
-        return ParsedCommand(
-            name=name,
-            code=value,
-            description=_choose_description(
-                comment_placement, above=above_comment, inline=inline_comment
-            ),
-            command_type=CommandType.ALIAS,
-        )
-
-    return parse_alias
-
-
-def export_parser(comment_placement: CommentPlacement) -> Parser:
-    """Build a parser that extracts an export definition.
-
-    Match `export NAME=VALUE`, with optional quotes around the value.
-
-    Args:
-        comment_placement: Where to look for the comment that describes the command. BEST looks
-            in both places and favors the inline comment.
-
-    Returns:
-        Parser: Gives a `ParsedCommand`.
-    """
-
-    @generate
-    def parse_export() -> Generator[Parser, Any, ParsedCommand]:
-        # Grammar
-        export_identifier = WS.optional() >> regex(r"export", flags=re.IGNORECASE) << WS
-        export_name = regex(r"[^=\s\"'\$\\`]+") << string("=")
-
-        # Parse
-        yield NEWLINE.optional()
-
-        above_comment = yield STANDALONE_COMMENT.optional()
-
-        yield NEWLINE.optional()
-
-        yield export_identifier
-        name = yield export_name
+        yield identifier
+        name = yield assignment_name
 
         quotation = yield QUOTE.optional()
         if quotation == "'":
@@ -130,10 +75,48 @@ def export_parser(comment_placement: CommentPlacement) -> Parser:
             description=_choose_description(
                 comment_placement, above=above_comment, inline=inline_comment
             ),
-            command_type=CommandType.EXPORT,
+            command_type=keyword,
         )
 
-    return parse_export
+    return parse_assignment
+
+
+def alias_parser(comment_placement: CommentPlacement) -> Parser:
+    """Build a parser that extracts an alias definition.
+
+    Match `alias NAME=VALUE`, with optional quotes around the value.
+
+    Args:
+        comment_placement: Where to look for the comment that describes the command. BEST looks
+            in both places and favors the inline comment.
+
+    Returns:
+        Parser: Gives a `ParsedCommand`.
+    """
+    return _assignment_parser(
+        keyword=CommandType.ALIAS,
+        name_pattern=r"[^=\s\\\$`]+",
+        comment_placement=comment_placement,
+    )
+
+
+def export_parser(comment_placement: CommentPlacement) -> Parser:
+    """Build a parser that extracts an export definition.
+
+    Match `export NAME=VALUE`, with optional quotes around the value.
+
+    Args:
+        comment_placement: Where to look for the comment that describes the command. BEST looks
+            in both places and favors the inline comment.
+
+    Returns:
+        Parser: Gives a `ParsedCommand`.
+    """
+    return _assignment_parser(
+        keyword=CommandType.EXPORT,
+        name_pattern=r"[^=\s\"'\$\\`]+",
+        comment_placement=comment_placement,
+    )
 
 
 def function_parser(comment_placement: CommentPlacement) -> Parser:

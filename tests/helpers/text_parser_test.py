@@ -275,6 +275,16 @@ def test_parse_alias(comment_placement, input, return_value) -> None:
                 command_type=CommandType.EXPORT,
             ),
         ),
+        (
+            "best",
+            "\n\n# comment 1\n\nexport PATH='$PATH:/usr/local/bin'\n",
+            ParsedCommand(
+                name="PATH",
+                code="$PATH:/usr/local/bin",
+                description="comment 1",
+                command_type=CommandType.EXPORT,
+            ),
+        ),
         # CommentPlacement.ABOVE
         (
             "above",
