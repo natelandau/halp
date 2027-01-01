@@ -131,7 +131,7 @@ Halp uses the [XDG specification](https://specifications.freedesktop.org/basedir
 
 ## Configuration
 
-On first run, a TOML configuration file will be created for you.
+To create a TOML configuration file, run `halp config`.
 
 IMPORTANT: You must add at least one path to the `file_globs` list and then run `halp index`. Otherwise, no commands will be indexed.
 
