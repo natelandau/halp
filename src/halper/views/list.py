@@ -1,14 +1,12 @@
 """Views for list subcommand."""
 
-import inflect
 from rich import box
 from rich.columns import Columns
 from rich.table import Table
 
 from halper.constants import CommandType
 from halper.models import Command
-
-p = inflect.engine()
+from halper.utils import pluralize
 
 
 def column_view(
@@ -33,7 +31,7 @@ def column_view(
         strings,
         equal=equal_width,
         expand=True,
-        title=f"[bold underline]{len(strings)} {p.plural_noun(name, len(strings))}[/bold underline]",
+        title=f"[bold underline]{len(strings)} {pluralize(name, len(strings))}[/bold underline]",
     )
 
 
@@ -73,7 +71,7 @@ def command_table_view(
         expand=False,
         show_header=True,
         title=title or None,
-        caption=f"{len(commands_to_display)} {p.plural_noun('command', len(commands_to_display))}",
+        caption=f"{len(commands_to_display)} {pluralize('command', len(commands_to_display))}",
         caption_justify="right",
     )
     columns = [

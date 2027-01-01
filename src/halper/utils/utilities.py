@@ -3,6 +3,23 @@
 import sh
 
 
+def pluralize(noun: str, count: int) -> str:
+    """Match a noun to a count so displayed totals read naturally.
+
+    Args:
+        noun (str): Singular noun that forms its plural by adding "s".
+        count (int): Number of items the noun describes.
+
+    Returns:
+        str: The noun unchanged for a count of 1, otherwise its plural.
+
+    Example:
+        >>> [pluralize("command", count) for count in (0, 1, 2)]
+        ['commands', 'command', 'commands']
+    """
+    return noun if count == 1 else f"{noun}s"
+
+
 def strip_last_two_lines(multiline_string: str) -> str:
     r"""Remove the last two lines from a multiline string.
 
