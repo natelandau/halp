@@ -1,17 +1,9 @@
 ---
 # https://pre-commit.com
-default_install_hook_types: [ commit-msg, pre-commit ]
-default_stages: [ pre-commit, manual ]
+default_install_hook_types: [commit-msg, pre-commit]
+default_stages: [pre-commit, manual]
 fail_fast: true
 repos:
-  - repo: "https://github.com/commitizen-tools/commitizen"
-    rev: v4.19.2
-    hooks:
-      - id: commitizen
-      - id: commitizen-branch
-        stages:
-          - pre-push
-
   - repo: "https://github.com/pre-commit/pygrep-hooks"
     rev: v1.10.0
     hooks:
@@ -48,10 +40,10 @@ repos:
       - id: fix-byte-order-marker
       - id: mixed-line-ending
       - id: trailing-whitespace
-        types: [ python ]
-        args: [ --markdown-linebreak-ext=md ]
+        types: [python]
+        args: [--markdown-linebreak-ext=md]
       - id: end-of-file-fixer
-        types: [ python ]
+        types: [python]
 
   - repo: "https://github.com/adrienverge/yamllint.git"
     rev: v1.38.0
@@ -64,28 +56,40 @@ repos:
     rev: "v0.17.0"
     hooks:
       - id: ruff-check
-        args: [ --no-fix ]
+        args: [--no-fix]
       - id: ruff-format
-        args: [ --check ]
+        args: [--check]
 
   # mirrors-typos is a fork of typos that removes the v.1 mutable tag
   - repo: "https://github.com/adhtruong/mirrors-typos"
     rev: v1.51.1
     hooks:
       - id: typos
-        args: [ "--force-exclude" ]
-        stages: [ commit-msg, pre-commit ]
+        args: ["--force-exclude"]
+        stages: [commit-msg, pre-commit]
 
   - repo: "https://github.com/crate-ci/committed"
-    rev: v1.1.11
+    rev: v1.1.12
     hooks:
       - id: committed
-        stages: [ commit-msg ]
+        stages: [commit-msg]
+      # Recheck every commit being pushed: --no-verify skips the check above, which also
+      # lets wip and fixup! commits through
+      - id: committed
+        name: committed (commits being pushed)
+        # The pushed ref can differ from the checked-out branch, and ^{commit} resolves an
+        # annotated tag, which committed cannot read. A shell expands the
+        # variable, because prek and pre-commit pass args literally.
+        entry: bash -c 'committed --no-wip --no-fixup "origin/HEAD..${PRE_COMMIT_TO_REF:-HEAD}^{commit}"'
+        args: []
+        pass_filenames: false
+        always_run: true
+        stages: [pre-push]
 
-  - repo: "https://github.com/gitleaks/gitleaks"
-    rev: v8.30.1
+  - repo: "https://github.com/betterleaks/betterleaks"
+    rev: v2.0.3
     hooks:
-      - id: gitleaks
+      - id: betterleaks
 
   - repo: local
     hooks:
@@ -93,14 +97,14 @@ repos:
         name: shellcheck
         entry: shellcheck --check-sourced --severity=warning
         language: system
-        types: [ shell ]
+        types: [shell]
 
       - id: mypy
         name: mypy
         entry: mypy --config-file pyproject.toml
         exclude: "tests/|duties.py"
         language: system
-        types: [ python ]
+        types: [python]
 
       - id: pytest
         name: pytest
@@ -114,14 +118,3 @@ repos:
           uv\.lock|
           pyproject\.toml
           )
-
-ci:
-  autofix_commit_msg: |
-    fix: auto fixes from pre-commit.com hooks
-
-    for more information, see https://pre-commit.ci
-  autofix_prs: true
-  autoupdate_commit_msg: "build: pre-commit autoupdate"
-  autoupdate_schedule: quarterly
-  skip: [ pytest, mypy, shellcheck ]
-  submodules: false
