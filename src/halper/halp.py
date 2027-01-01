@@ -152,13 +152,13 @@ class SearchCommand:
     """Search subcommand."""
 
     input_string: Annotated[
-        str | None,
+        str,
         cappa.Arg(
             help="""Command name to search for.\\
 If paired with `--regex`, the search string will be used as a regex pattern.""",
             value_name="Search string",
         ),
-    ] = None
+    ]
 
     show_hidden: Annotated[
         bool,

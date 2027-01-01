@@ -62,11 +62,13 @@ def list_command(halp: Halp, cmd: ListCommand) -> None:
                 commands=cat_commands,
                 full_output=cmd.full,
                 show_categories=False,
+                show_hidden=cmd.show_hidden,
                 title=f"[bold underline]{category.name}[/bold underline]\n{category.description}"
                 if category.description
                 else category.name,
             )
-            pp.console().print(table)
+            if table:
+                pp.console().print(table)
 
         raise cappa.Exit(code=0)
 

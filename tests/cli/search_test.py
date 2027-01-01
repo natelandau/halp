@@ -120,3 +120,13 @@ def test_hidden_command(mock_config, capsys, populate_db, debug) -> None:
     assert not re.search(r"Command: +alias2", output)
     assert not re.search(r"Command: +alias3", output)
     assert re.search(r"Command: +alias4", output)
+
+
+def test_search_requires_input() -> None:
+    """Verify that searching without a search string exits with a usage error."""
+    # When: Run search with no search string
+    with pytest.raises(cappa.Exit) as exc_info:
+        cappa.invoke(obj=Halp, argv=["search"])
+
+    # Then: Exit as a usage error
+    assert exc_info.value.code == 2
