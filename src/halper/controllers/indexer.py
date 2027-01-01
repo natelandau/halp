@@ -7,6 +7,7 @@ from pathlib import Path
 
 import cappa
 from nclutils import pp
+from peewee import Expression
 from rich.progress import track
 
 from halper.config import Config
@@ -84,7 +85,21 @@ class Indexer:
             File.get_or_create(name=file.name, path=file)
 
     @staticmethod
-    def _persist_command_settings() -> None:
+    def _find_temp_file(file: File | None) -> TempFile | None:
+        """Find the temporary copy of a file, to link temporary rows to it."""
+        return TempFile.get_or_none(TempFile.path == file.path) if file else None
+
+    @staticmethod
+    def _is_from_file(temp_file: TempFile | None) -> Expression:
+        """Build a query condition that selects the commands indexed from the same file.
+
+        Compare paths, because a file can get a different ID each time the index is built.
+        """
+        if temp_file is None:
+            return Command.file.is_null()
+        return Command.file << File.select().where(File.path == temp_file.path)
+
+    def _persist_command_settings(self) -> None:
         """Update the database with user configurable data from the temporary command settings."""
         # Find commands with values to persist
         commands_to_persist = TempCommand.select().where(
@@ -100,7 +115,7 @@ class Indexer:
                     .where(
                         (Command.name == c.name)
                         & (Command.code == c.code)
-                        & (Command.file == c.file)
+                        & self._is_from_file(c.file)
                         & (Command.description == c.description)
                     )
                     .execute()
@@ -117,7 +132,7 @@ class Indexer:
                     .where(
                         (Command.name == c.name)
                         & (Command.code == c.code)
-                        & (Command.file == c.file)
+                        & self._is_from_file(c.file)
                     )
                     .execute()
                 )
@@ -132,7 +147,7 @@ class Indexer:
                     .where(
                         (Command.name == c.name)
                         & (Command.code == c.code)
-                        & (Command.file == c.file)
+                        & self._is_from_file(c.file)
                     )
                     .execute()
                 )
@@ -151,7 +166,7 @@ class Indexer:
             command = Command.get_or_none(
                 (Command.name == command_cat.command.name)
                 & (Command.code == command_cat.command.code)
-                & (Command.file == command_cat.command.file)
+                & self._is_from_file(command_cat.command.file)
                 & (Command.description == command_cat.command.description)
                 & (Command.hidden == command_cat.command.hidden)
                 & (Command.has_custom_description == command_cat.command.has_custom_description)
@@ -247,9 +262,7 @@ class Indexer:
                 code=command.code,
                 command_type=command.command_type,
                 description=command.description,
-                file=TempFile.get_or_none(TempFile.path == command.file.path)
-                if command.file
-                else None,
+                file=self._find_temp_file(command.file),
                 name=command.name,
                 hidden=command.hidden,
                 has_custom_description=command.has_custom_description,
@@ -264,6 +277,7 @@ class Indexer:
                 command=TempCommand.get(
                     TempCommand.name == command_cat.command.name,
                     TempCommand.code == command_cat.command.code,
+                    TempCommand.file == self._find_temp_file(command_cat.command.file),
                 ),
                 category=TempCategory.get(TempCategory.name == command_cat.category.name),
                 is_custom=command_cat.is_custom,
@@ -286,6 +300,8 @@ class Indexer:
     def do_index(self) -> None:
         """Index commands from configured files into the database.
 
+        Apply every change in one transaction, so a run that fails keeps the previous index and the user's settings.
+
         Execute a full indexing workflow to discover and store commands from source files. The workflow:
         1. Creates temporary tables to preserve existing command settings during rebuild
         2. Clears existing database entries
@@ -300,40 +316,41 @@ class Indexer:
         Raises:
             cappa.Exit: If no files are found matching the configured globs.
         """
-        # Create temporary tables and clear production database entries
-        if not self.rebuild:
-            self._create_temporary_tables()
+        with Command._meta.database.atomic():  # noqa: SLF001
+            # Create temporary tables and clear production database entries
+            if not self.rebuild:
+                self._create_temporary_tables()
 
-        # Clear production database entries
-        db_clear_table_data([File, Category, Command, CommandCategory])
+            # Clear production database entries
+            db_clear_table_data([File, Category, Command, CommandCategory])
 
-        # Add categories to the database
-        self._add_categories()
+            # Add categories to the database
+            self._add_categories()
 
-        # Add files to the database
-        try:
-            self._add_files()
-        except errors.NoFilesFoundError as e:
-            pp.error("No files found matching the globs in your configuration.")
-            raise cappa.Exit(code=1) from e
+            # Add files to the database
+            try:
+                self._add_files()
+            except errors.NoFilesFoundError as e:
+                pp.error("No files found matching the globs in your configuration.")
+                raise cappa.Exit(code=1) from e
 
-        # Add commands to the database
-        for file in track(File.select(), description="Processing files...", transient=True):
-            p = Parser(path=file.path, config=self.config)
+            # Add commands to the database
+            for file in track(File.select(), description="Processing files...", transient=True):
+                p = Parser(path=file.path, config=self.config)
 
-            found_commands = p.parse()
-            self.result.files[Path(file.path)] = len(found_commands)
-            if not found_commands:
-                continue
-            self._add_commands(found_commands)
-            pp.trace(f"Add {len(found_commands)} commands from '{file.path}'")
+                found_commands = p.parse()
+                self.result.files[Path(file.path)] = len(found_commands)
+                if not found_commands:
+                    continue
+                self._add_commands(found_commands)
+                pp.trace(f"Add {len(found_commands)} commands from '{file.path}'")
 
-        if not self.rebuild:
-            self._persist_command_settings()
+            if not self.rebuild:
+                self._persist_command_settings()
 
-        # Build details on command updates
-        self.result.total_commands = Command.select().count()
+            # Build details on command updates
+            self.result.total_commands = Command.select().count()
 
-        # Cleanup
-        if not self.rebuild:
-            self._drop_temporary_tables()
+            # Cleanup
+            if not self.rebuild:
+                self._drop_temporary_tables()

@@ -7,7 +7,8 @@ import pytest
 
 from halper.constants import UNCATEGORIZED_NAME
 from halper.halp import Halp
-from halper.models import Category, Command, File
+from halper.models import Category, Command, CommandCategory, File
+from halper.models.connection import database_proxy
 
 STUB_CATEGORIES = {
     "code_regex": {
@@ -236,3 +237,89 @@ def test_index_category_with_one_regex(mock_files, write_user_config) -> None:
 
     assert exc_info.value.code == 0
     assert Category.get(Category.name == "greet").commands.count() == 9
+
+
+def test_index_keeps_hidden_command_when_file_order_changes(tmp_path, write_user_config) -> None:
+    """Verify a hidden command stays hidden when another file is indexed before its file."""
+    # Given: A hidden command, and the same command still visible in a second file
+    first, second, added = (tmp_path / name for name in ("first.sh", "second.sh", "added.sh"))
+    for file in (first, second, added):
+        file.write_text("alias greet='echo hi' # greeting\n")
+    write_user_config(file_globs=[str(first), str(second)])
+    with pytest.raises(cappa.Exit):
+        cappa.invoke(obj=Halp, argv=["index"])
+    command = Command.select().join(File).where(File.path == str(first.resolve())).get()
+    with pytest.raises(cappa.Exit):
+        cappa.invoke(obj=Halp, argv=["hide", str(command.id)])
+
+    # When: A new file comes first in the index
+    write_user_config(file_globs=[str(added), str(first), str(second)])
+    with pytest.raises(cappa.Exit):
+        cappa.invoke(obj=Halp, argv=["index"])
+
+    # Then: Only the command from the original file is hidden
+    hidden = Command.select().where(Command.hidden == True)
+    assert [command.file.path for command in hidden] == [str(first.resolve())]
+
+
+def test_index_keeps_custom_category_on_command_from_same_file(tmp_path, write_user_config) -> None:
+    """Verify a custom category stays with its command when another file has the same command."""
+    # Given: The same command in two files, with a custom category on the second
+    first, second = (tmp_path / name for name in ("first.sh", "second.sh"))
+    for file in (first, second):
+        file.write_text("alias greet='echo hi' # greeting\n")
+    write_user_config(
+        file_globs=[str(first), str(second)], categories={"social": {"name": "social"}}
+    )
+    with pytest.raises(cappa.Exit):
+        cappa.invoke(obj=Halp, argv=["index"])
+    command = Command.select().join(File).where(File.path == str(second.resolve())).get()
+    CommandCategory.delete().where(CommandCategory.command == command).execute()
+    social = Category.get(Category.name == "social")
+    CommandCategory.create(command=command, category=social, is_custom=True)
+
+    # When: The files are indexed again
+    with pytest.raises(cappa.Exit):
+        cappa.invoke(obj=Halp, argv=["index"])
+
+    # Then: Only the command from the second file has the custom category
+    social = Category.get(Category.name == "social")
+    assert [link.command.file.path for link in social.commands] == [str(second.resolve())]
+
+
+def _run_halp_on_disk(*argv: str) -> int | str | None:
+    """Run halp against its database file, as a separate process does, and return the exit code."""
+    with pytest.raises(cappa.Exit) as exc_info:
+        cappa.invoke(obj=Halp, argv=list(argv))
+    database_proxy.close()
+    return exc_info.value.code
+
+
+@pytest.mark.no_db
+@pytest.mark.parametrize("arguments", [["index"], ["index", "--rebuild"]])
+def test_index_keeps_previous_index_when_no_files_match(
+    tmp_path, write_user_config, capsys, arguments
+) -> None:
+    """Verify an index run that finds no files leaves commands and hidden flags unchanged."""
+    # Given: An index with a hidden command
+    dotfile = tmp_path / "aliases.sh"
+    dotfile.write_text("alias greet='echo hi' # greeting\n")
+    write_user_config(file_globs=[str(dotfile)])
+    _run_halp_on_disk("index")
+    _run_halp_on_disk("hide", "1")
+
+    # When: The file is missing for one run, then returns
+    dotfile.rename(tmp_path / "moved.sh")
+    failed_run_code = _run_halp_on_disk(*arguments)
+    capsys.readouterr()
+    hidden_after_failure = _run_halp_on_disk("list", "--hidden"), capsys.readouterr().out
+    (tmp_path / "moved.sh").rename(dotfile)
+    _run_halp_on_disk("index")
+    capsys.readouterr()
+    hidden_after_return = _run_halp_on_disk("list", "--hidden"), capsys.readouterr().out
+
+    # Then: The command stays listed as hidden throughout
+    assert failed_run_code == 1
+    for code, output in (hidden_after_failure, hidden_after_return):
+        assert code == 0
+        assert "greet" in output
