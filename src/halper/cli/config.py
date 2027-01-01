@@ -15,9 +15,12 @@ from rich.prompt import Confirm, Prompt
 from halper import constants
 from halper.config import find_regex_error
 from halper.constants import DEFAULT_CONFIG_PATH, CommentPlacement
-from halper.halp import ConfigCommand, Halp
+from halper.halp import EXITING_MESSAGE, ConfigCommand, Halp
 
 from .helpers import prepare_subcommand
+
+CONFIG_CREATED_MESSAGE = "Config created successfully"
+EMPTY_CONFIG_CREATED_MESSAGE = "Empty configuration created."
 
 
 @dataclass(frozen=True)
@@ -238,14 +241,14 @@ def config_command(halp: Halp, cmd: ConfigCommand) -> None:
     if constants.USER_CONFIG_PATH.exists() and not Confirm.ask(
         f"Configuration file already exists: {constants.USER_CONFIG_PATH}\nOverwrite?"
     ):
-        pp.info("Exiting...")
+        pp.info(EXITING_MESSAGE)
         raise cappa.Exit(code=0)
 
     # Handle non-interactive mode
     if not cmd.interactive:
         copy_file(DEFAULT_CONFIG_PATH, constants.USER_CONFIG_PATH)
         pp.info(
-            f":rocket: Empty configuration created. Edit before continuing: {constants.USER_CONFIG_PATH}"
+            f":rocket: {EMPTY_CONFIG_CREATED_MESSAGE} Edit before continuing: {constants.USER_CONFIG_PATH}"
         )
         raise cappa.Exit(code=0)
 
@@ -257,16 +260,16 @@ def config_command(halp: Halp, cmd: ConfigCommand) -> None:
         display_section_panel("Completed Configuration", f"```toml\n{preview}\n```")
 
         if not Confirm.ask("Save configuration?"):
-            pp.info("Exiting...")
+            pp.info(EXITING_MESSAGE)
             raise cappa.Exit(code=0)
 
         # Create and update config file
         copy_file(DEFAULT_CONFIG_PATH, constants.USER_CONFIG_PATH, console=pp.console())
         update_config_file(setting_lines)
 
-        pp.info(f"\n:rocket: Config created successfully: {constants.USER_CONFIG_PATH}")
+        pp.info(f"\n:rocket: {CONFIG_CREATED_MESSAGE}: {constants.USER_CONFIG_PATH}")
         raise cappa.Exit(code=0)
 
     except KeyboardInterrupt as e:
-        pp.error("\nExiting...")
+        pp.error(f"\n{EXITING_MESSAGE}")
         raise cappa.Exit(code=0) from e

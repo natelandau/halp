@@ -6,6 +6,7 @@ import cappa
 import httpx
 import pytest
 
+from halper.cli.search import NO_COMMAND_FOUND_MESSAGE
 from halper.halp import Halp
 
 # Saved from mankier.com for `ls -l`, with the description shortened
@@ -70,7 +71,7 @@ def test_non_existent_command(capsys, populate_db, debug, caplog) -> None:
     # Then: Display "not found" message
     output = capsys.readouterr().err
     # debug(output)
-    assert "No command found matching: nonexistent" in output
+    assert NO_COMMAND_FOUND_MESSAGE.format(search_string="nonexistent") in output
 
 
 def test_regex_search(capsys, populate_db, debug) -> None:

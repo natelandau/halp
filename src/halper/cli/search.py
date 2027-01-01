@@ -20,6 +20,8 @@ from halper.views import command_detail_view, mankier_table_view
 
 from .helpers import initialize_subcommand
 
+NO_COMMAND_FOUND_MESSAGE = "No command found matching: {search_string}"
+
 
 def search_command(halp: Halp, cmd: SearchCommand) -> None:
     """Search subcommand.
@@ -72,5 +74,5 @@ def search_command(halp: Halp, cmd: SearchCommand) -> None:
             tldr(cmd.input_string, _out=sys.stdout, _err=sys.stderr)
             raise cappa.Exit(code=0)
 
-    pp.error(f"No command found matching: {cmd.input_string}")
+    pp.error(NO_COMMAND_FOUND_MESSAGE.format(search_string=cmd.input_string))
     raise cappa.Exit(code=1)

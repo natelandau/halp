@@ -21,6 +21,9 @@ from halper.halp import (
 from halper.models import Command
 from halper.utils import db_tables_have_data, init_database
 
+NO_CONFIG_FILE_MESSAGE = "No configuration file found, create one with halp config"
+NO_INDEXED_COMMANDS_MESSAGE = "No indexed commands found in database."
+
 Subcommand: TypeAlias = (
     IndexCommand | SearchCommand | ListCommand | ConfigCommand | UnhideCommand | HideCommand
 )
@@ -50,7 +53,7 @@ def _load_user_config() -> Config:
         cappa.Exit: Exit with code 1 if there is no user config file or a setting is invalid.
     """
     if not constants.USER_CONFIG_PATH.exists():
-        pp.error("No configuration file found, create one with halp config")
+        pp.error(NO_CONFIG_FILE_MESSAGE)
         raise cappa.Exit(code=1)
 
     try:
@@ -88,7 +91,7 @@ def initialize_subcommand(
     init_database(current_version=VERSION, db_path=config.db_path)
 
     if require_db_content and not db_tables_have_data([Command]):
-        pp.warning("No indexed commands found in database.")
+        pp.warning(NO_INDEXED_COMMANDS_MESSAGE)
         pp.info(
             "Make sure your configuration file is up to date and run `halp index` to index your commands."
         )

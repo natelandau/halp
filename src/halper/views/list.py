@@ -10,6 +10,9 @@ from halper.utils import pluralize
 
 from .commands import code_syntax
 
+CATEGORY_HEADER = "Category"
+COMMAND_COUNT_HEADER = "# Commands"
+
 
 def column_view(strings: list[str], name: str) -> Columns:
     """Create a formatted column view for displaying strings in a terminal.
@@ -71,7 +74,7 @@ def command_table_view(
     )
     columns = [
         ("Command", "bold", True),
-        ("Category", "dim", show_categories),
+        (CATEGORY_HEADER, "dim", show_categories),
         ("Description", "", True),
         ("Type", "dim", full_output),
         ("ID", "dim cyan", full_output or show_hidden),
@@ -119,7 +122,7 @@ def category_count_view(command_counts: dict[str, int]) -> Table:
     table = Table.grid(expand=False, padding=(0, 5))
     table.add_column()
     table.add_column()
-    table.add_row("Category", "# Commands", style="bold underline")
+    table.add_row(CATEGORY_HEADER, COMMAND_COUNT_HEADER, style="bold underline")
     for category_name, count in command_counts.items():
         table.add_row(category_name, f"{count}")
     return table

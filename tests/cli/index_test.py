@@ -6,9 +6,17 @@ import cappa
 import pytest
 
 from halper.constants import UNCATEGORIZED_NAME
+from halper.controllers.indexer import NO_FILES_FOUND_MESSAGE
 from halper.halp import Halp
 from halper.models import Category, Command, CommandCategory, File
 from halper.models.connection import database_proxy
+from halper.views.indexer import (
+    CATEGORIES_INDEXED_LABEL,
+    COMMANDS_INDEXED_IN_LABEL,
+    COMMANDS_INDEXED_LABEL,
+    FILES_FOUND_LABEL,
+    NO_CATEGORIES_FOUND_LABEL,
+)
 
 STUB_CATEGORIES = {
     "code_regex": {
@@ -57,7 +65,7 @@ def test_index_no_matching_files(mock_files, write_user_config, capsys, debug) -
 
     # Then: Verify error message and empty database state
     _, stderr = capsys.readouterr()
-    assert "No files found " in stderr
+    assert NO_FILES_FOUND_MESSAGE in stderr
     assert File.select().count() == 0
     assert Category.select().count() == 0
     assert Command.select().count() == 0
@@ -74,9 +82,9 @@ def test_index_no_categories(mock_files, write_user_config, capsys, debug) -> No
 
     # Then: Verify output shows all non-hidden commands
     output = capsys.readouterr().out
-    assert "3 Files found" in output
-    assert "9 Commands indexed" in output
-    assert "No categories found" in output
+    assert f"3 {FILES_FOUND_LABEL}" in output
+    assert f"9 {COMMANDS_INDEXED_LABEL}" in output
+    assert NO_CATEGORIES_FOUND_LABEL in output
 
     assert File.select().count() == 3
     assert Category.select().count() == 1
@@ -100,10 +108,10 @@ def test_index_with_categories(mock_files, write_user_config, capsys, debug) -> 
 
     # Then: Verify correct number of files, commands and categories were indexed
     output = capsys.readouterr().out
-    assert "3 Files found" in output
-    assert "9 Commands indexed" in output
-    assert "4 Categories indexed" in output
-    assert "3 Commands indexed in" not in output
+    assert f"3 {FILES_FOUND_LABEL}" in output
+    assert f"9 {COMMANDS_INDEXED_LABEL}" in output
+    assert f"4 {CATEGORIES_INDEXED_LABEL}" in output
+    assert f"3 {COMMANDS_INDEXED_IN_LABEL}" not in output
 
     # Verify database tables contain expected record counts
     assert File.select().count() == 3
@@ -142,10 +150,10 @@ def test_index_with_categories_verbose(mock_files, write_user_config, capsys, de
     # Then: Verify correct number of files, commands and categories were indexed
     output = capsys.readouterr().out
     debug(output)
-    assert "3 Files found" in output
-    assert "9 Commands indexed" in output
-    assert "4 Categories indexed" in output
-    assert "3 Commands indexed in" in output
+    assert f"3 {FILES_FOUND_LABEL}" in output
+    assert f"9 {COMMANDS_INDEXED_LABEL}" in output
+    assert f"4 {CATEGORIES_INDEXED_LABEL}" in output
+    assert f"3 {COMMANDS_INDEXED_IN_LABEL}" in output
 
     # Verify database tables contain expected record counts
     assert File.select().count() == 3

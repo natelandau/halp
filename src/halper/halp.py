@@ -13,6 +13,8 @@ from nclutils import pp
 
 from halper.constants import DB_PATH, PrintLevel
 
+EXITING_MESSAGE = "Exiting..."
+
 
 @dataclass
 class Halp:
@@ -213,7 +215,7 @@ def main() -> None:  # pragma: no cover
     try:
         invoke(obj=Halp)
     except KeyboardInterrupt as e:
-        pp.info("Exiting...")
+        pp.info(EXITING_MESSAGE)
         raise cappa.Exit(code=1) from e
 
 

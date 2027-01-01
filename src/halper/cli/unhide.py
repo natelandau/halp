@@ -3,7 +3,7 @@
 import cappa
 from nclutils import pp
 
-from halper.halp import Halp, UnhideCommand
+from halper.halp import EXITING_MESSAGE, Halp, UnhideCommand
 
 from .helpers import initialize_subcommand, set_commands_hidden
 
@@ -15,7 +15,7 @@ def unhide_command(halp: Halp, cmd: UnhideCommand) -> None:
     try:
         set_commands_hidden(command_ids=cmd.commands, hidden=False)
     except cappa.Exit:
-        pp.info("Exiting...")
+        pp.info(EXITING_MESSAGE)
         raise
 
     pp.info(":rocket: Done!")

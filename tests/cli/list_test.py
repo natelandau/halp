@@ -5,7 +5,10 @@ import re
 import cappa
 import pytest
 
+from halper.cli.helpers import NO_INDEXED_COMMANDS_MESSAGE
+from halper.cli.list import NO_CATEGORY_FOUND_MESSAGE
 from halper.halp import Halp
+from halper.views.list import CATEGORY_HEADER, COMMAND_COUNT_HEADER
 
 
 def test_list_default(capsys, populate_db, debug) -> None:
@@ -18,7 +21,7 @@ def test_list_default(capsys, populate_db, debug) -> None:
     output = capsys.readouterr().out
     assert "7 commands" in output
     assert "alias2 description" in output
-    assert "Category" in output
+    assert CATEGORY_HEADER in output
     assert "Type" not in output
     assert "File" not in output
     assert "ID" not in output
@@ -35,7 +38,7 @@ def test_list_short(capsys, populate_db, debug) -> None:
     output = capsys.readouterr().out
     assert "7 commands" in output
     assert "alias2 description" not in output
-    assert "Category" not in output
+    assert CATEGORY_HEADER not in output
     assert "Type" not in output
     assert "File" not in output
     assert "ID" not in output
@@ -52,7 +55,7 @@ def test_list_default_full(capsys, populate_db, debug) -> None:
     output = capsys.readouterr().out
     assert "7 commands" in output
     assert "alias2 description" in output
-    assert "Category" in output
+    assert CATEGORY_HEADER in output
     assert "Type" in output
     assert "File" in output
     assert "ID" in output
@@ -79,7 +82,7 @@ def test_list_no_commands(capsys, debug) -> None:
 
     # Then: Verify appropriate message is displayed
     output = capsys.readouterr().err
-    assert "No indexed commands found in database" in output
+    assert NO_INDEXED_COMMANDS_MESSAGE in output
 
 
 def test_list_category_not_found(capsys, populate_db, debug) -> None:
@@ -90,7 +93,7 @@ def test_list_category_not_found(capsys, populate_db, debug) -> None:
 
     # Then: Verify error message is displayed
     output = capsys.readouterr().err
-    assert "No category found matching: 'category1'" in output
+    assert NO_CATEGORY_FOUND_MESSAGE.format(category="category1") in output
 
 
 def test_list_single_category(capsys, populate_db, debug) -> None:
@@ -149,7 +152,7 @@ def test_list_categories(capsys, populate_db, debug) -> None:
 
     # Then: Verify output shows categories with command counts
     output = capsys.readouterr().out
-    assert re.search(r"Category +# Commands", output)
+    assert re.search(rf"{CATEGORY_HEADER} +{COMMAND_COUNT_HEADER}", output)
     assert re.search(r"cat1 +3", output)
     assert re.search(r"cat2 +4", output)
 

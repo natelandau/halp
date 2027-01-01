@@ -26,6 +26,8 @@ from halper.utils import db_clear_table_data, db_tables_have_data, errors
 
 from .parser import Parser
 
+NO_FILES_FOUND_MESSAGE = "No files found matching the globs in your configuration."
+
 
 class Indexer:
     """Indexer class for creating and rebuilding the index of commands from configuration and file data.
@@ -267,7 +269,7 @@ class Indexer:
             try:
                 self._add_files()
             except errors.NoFilesFoundError as e:
-                pp.error("No files found matching the globs in your configuration.")
+                pp.error(NO_FILES_FOUND_MESSAGE)
                 raise cappa.Exit(code=1) from e
 
             # Add commands to the database

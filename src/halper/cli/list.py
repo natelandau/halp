@@ -10,6 +10,8 @@ from halper.views import category_count_view, column_view, command_table_view
 
 from .helpers import initialize_subcommand
 
+NO_CATEGORY_FOUND_MESSAGE = "No category found matching: '{category}'"
+
 
 def list_command(halp: Halp, cmd: ListCommand) -> None:
     """Display filtered command information in a formatted table view.
@@ -33,7 +35,7 @@ def list_command(halp: Halp, cmd: ListCommand) -> None:
         categories = fetch_categories(cmd.category)
 
         if not categories:
-            pp.error(f"No category found matching: '{cmd.category}'")
+            pp.error(NO_CATEGORY_FOUND_MESSAGE.format(category=cmd.category))
             raise cappa.Exit(code=1)
 
         if cmd.list_categories:
