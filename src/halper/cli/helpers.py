@@ -107,17 +107,25 @@ def set_commands_hidden(*, command_ids: list[str], hidden: bool) -> None:
     stops the run, but the commands before it stay changed.
 
     Args:
-        command_ids: The IDs that the user gave.
+        command_ids: The IDs that the user gave. Each item can hold several, separated by commas.
         hidden: True to hide the commands, False to show them again.
 
     Raises:
-        cappa.Exit: Exit with code 1 if an ID is not an integer or no command has it.
+        cappa.Exit: Exit with code 1 if there is no ID, an ID is not an integer, or no
+            command has it.
     """
+    separate_ids = [
+        command_id for item in command_ids for command_id in item.split(",") if command_id.strip()
+    ]
     try:
-        database_ids = [int(command_id) for command_id in command_ids]
+        database_ids = [int(command_id) for command_id in separate_ids]
     except ValueError as e:
-        pp.error(f"All commands must be integers: {', '.join(command_ids)}")
+        pp.error(f"All commands must be integers: {', '.join(separate_ids)}")
         raise cappa.Exit(code=1) from e
+
+    if not database_ids:
+        pp.error(f"No command IDs found in: {' '.join(command_ids)}")
+        raise cappa.Exit(code=1)
 
     for database_id in database_ids:
         try:
