@@ -98,7 +98,7 @@ class Command(Model):
         grid.add_row("Description:", self.escaped_desc)
         grid.add_row("Categories:", ", ".join(self.category_names))
         grid.add_row("Type:", self.command_type.title())
-        grid.add_row("File:", f"[dim]{self.file.path}[/dim]")
+        grid.add_row("File:", f"[dim]{self.file.path if self.file else ''}[/dim]")
         if self.hidden:
             grid.add_row("Marked as hidden:", "Yes")
         if found_in_tldr:

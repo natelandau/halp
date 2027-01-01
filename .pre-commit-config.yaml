@@ -104,11 +104,11 @@ repos:
         language: system
         types: [shell]
 
-      - id: mypy
-        name: mypy
-        entry: mypy --config-file pyproject.toml
-        exclude: "tests/|duties.py"
+      - id: ty
+        name: ty
+        entry: ty check src/
         language: system
+        pass_filenames: false
         types: [python]
 
       - id: pytest

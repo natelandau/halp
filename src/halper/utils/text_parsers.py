@@ -2,8 +2,9 @@
 
 import re
 from collections.abc import Generator
+from typing import Any
 
-from parsy import generate, regex, string
+from parsy import Parser, generate, regex, string
 
 from halper.constants import CommandType, CommentPlacement
 
@@ -21,7 +22,7 @@ STANDALONE_COMMENT = (
 
 
 @generate
-def parse_alias() -> Generator[None, None, dict[str, str | None]]:
+def parse_alias() -> Generator[Parser, Any, dict[str, str | None]]:
     """Parse a string to extract an alias definition.
 
     The function looks for a line starting with 'alias', followed by the alias name, an equal sign, and the alias value. It supports optional single or double quotes around the alias value andoptionally parses a comment at the end of the line. The function returns a dictionary with the alias name, value, and comment (if any).
@@ -70,7 +71,7 @@ def parse_alias() -> Generator[None, None, dict[str, str | None]]:
 
 
 @generate
-def parse_export() -> Generator[None, None, dict[str, str | None]]:
+def parse_export() -> Generator[Parser, Any, dict[str, str | None]]:
     """Parse a string to extract an export definition.
 
     Identifies an export statement, which starts with 'export', followed by a variable name, an equal
@@ -122,7 +123,7 @@ def parse_export() -> Generator[None, None, dict[str, str | None]]:
 
 
 @generate
-def parse_function() -> Generator[None, None, dict[str, str | None]]:
+def parse_function() -> Generator[Parser, Any, dict[str, str | None]]:
     """Parse a string to extract a function definition.
 
     Looks for a function definition starting with an optional 'function' keyword, followed by the
@@ -171,13 +172,13 @@ def parse_function() -> Generator[None, None, dict[str, str | None]]:
 
 
 @generate
-def parse_function_body_comment() -> Generator[None, None, str]:
+def parse_function_body_comment() -> Generator[Parser, Any, str | None]:
     """Parse a string to extract a comment from a function body.
 
     Looks for a comment within a function body and returns it.
 
     Returns:
-        str: The comment found in the function body.
+        str | None: The comment found in the function body, or None if it has no comment.
     """
     # Grammar
     structured_start = (
@@ -204,7 +205,7 @@ def parse_function_body_comment() -> Generator[None, None, str]:
 
 
 @generate
-def parse_file() -> Generator[None, None, dict[str, str | CommandType]]:
+def parse_file() -> Generator[Parser, Any, dict[str, str | CommandType]]:
     """Parse a string to extract aliases, exports, and functions.
 
     Analyzes a given string to identify and extract shell script components, including aliases,

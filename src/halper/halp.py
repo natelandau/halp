@@ -6,6 +6,9 @@ from dataclasses import dataclass
 from typing import Annotated
 
 import cappa
+
+# The cappa.command and cappa.invoke submodules hide the functions of the same name from ty
+from cappa.base import command, invoke
 from nclutils import pp
 
 from halper.constants import DB_PATH, PrintLevel
@@ -45,7 +48,7 @@ class Halp:
     ] = PrintLevel.INFO
 
 
-@cappa.command(
+@command(
     name="hide",
     invoke="halper.cli.hide.hide_command",
     help="Hide subcommand by ID",
@@ -68,7 +71,7 @@ class HideCommand:
     ]
 
 
-@cappa.command(
+@command(
     name="unhide",
     invoke="halper.cli.unhide.unhide_command",
     help="Unhide subcommand by ID",
@@ -83,7 +86,7 @@ class UnhideCommand:
     ]
 
 
-@cappa.command(
+@command(
     name="index",
     invoke="halper.cli.index.index_command",
     help="Create a searchable database of your commands",
@@ -101,7 +104,7 @@ class IndexCommand:
     ] = False
 
 
-@cappa.command(name="list", invoke="halper.cli.list.list_command", help="View indexed commands")
+@command(name="list", invoke="halper.cli.list.list_command", help="View indexed commands")
 class ListCommand:
     """List subcommand."""
 
@@ -145,9 +148,7 @@ class ListCommand:
     ] = False
 
 
-@cappa.command(
-    name="search", invoke="halper.cli.search.search_command", help="Search indexed commands"
-)
+@command(name="search", invoke="halper.cli.search.search_command", help="Search indexed commands")
 class SearchCommand:
     """Search subcommand."""
 
@@ -186,7 +187,7 @@ If paired with `--regex`, the search string will be used as a regex pattern.""",
     ] = False
 
 
-@cappa.command(
+@command(
     name="config",
     invoke="halper.cli.config.config_command",
     help="Create a configuration file",
@@ -211,7 +212,7 @@ class ConfigCommand:
 def main() -> None:  # pragma: no cover
     """Main function."""
     try:
-        cappa.invoke(obj=Halp, deps=[validate_settings])
+        invoke(obj=Halp, deps=[validate_settings])
     except KeyboardInterrupt as e:
         pp.info("Exiting...")
         raise cappa.Exit(code=1) from e
