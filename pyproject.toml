@@ -36,7 +36,7 @@
 
 [build-system]
     build-backend = "uv_build"
-    requires      = ["uv_build>=0.13.0,<0.14"]
+    requires      = ["uv_build>=0.14.0,<0.15"]
 
 [dependency-groups]
     dev = [

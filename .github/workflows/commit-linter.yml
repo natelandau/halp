@@ -20,16 +20,16 @@ permissions:
 
 jobs:
     lint-commits:
-        if: ${{ !contains(github.event.head_commit.message, 'bump(release)') }}
-        permissions:
-            contents: read
-            pull-requests: read
         runs-on: ubuntu-latest
         steps:
             - name: Checkout repository
-              uses: actions/checkout@v7
+              uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
               with:
                   fetch-depth: 0
 
             - name: Lint commits
-              uses: wagoid/commitlint-github-action@v6
+              uses: crate-ci/committed@02af07ed1d11ad69a96ab75f08c9831a4e2c00da # v1.1.12
+              with:
+                  args: "-vv --no-merge-commit --no-wip --no-fixup"
+                  # A pull request checks out a merge commit: its second parent is the branch
+                  commits: ${{ github.event_name == 'push' && format('{0}..{1}', github.event.before, github.sha) || 'HEAD~..HEAD^2' }}
