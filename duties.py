@@ -11,8 +11,6 @@ from typing import TYPE_CHECKING
 
 from duty import duty, tools
 
-from halper.constants import PROJECT_ROOT_PATH, USER_CONFIG_PATH
-
 if TYPE_CHECKING:
     from duty.context import Context
 
@@ -133,19 +131,12 @@ def update(ctx: Context) -> None:
 
 
 def test_gate_name() -> str:
-    """Name the test gate after the test inputs that git does not track.
-
-    The settings object loads both config files at import, so a change to either one, or to the
-    Python version, must run the tests again.
+    """Name the test gate after the Python version, which git does not track.
 
     Returns:
-        str: Gate name, with a hash of the untracked inputs after the "@".
+        str: Gate name, with a hash of the Python version after the "@".
     """
-    digest = hashlib.sha256(sys.version.encode())
-    for config_path in (USER_CONFIG_PATH, PROJECT_ROOT_PATH / "dev-config.toml"):
-        content = config_path.read_bytes() if config_path.exists() else b""
-        digest.update(hashlib.sha256(content).digest())
-    return f"test@{digest.hexdigest()[:12]}"
+    return f"test@{hashlib.sha256(sys.version.encode()).hexdigest()[:12]}"
 
 
 @duty()

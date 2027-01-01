@@ -2,12 +2,14 @@
 
 import glob
 import re
+from dataclasses import asdict
 from pathlib import Path
 
 import cappa
 from nclutils import pp
 from rich.progress import track
 
+from halper.config import Config
 from halper.models import (
     Category,
     Command,
@@ -20,7 +22,7 @@ from halper.models import (
     TempCommandCategory,
     TempFile,
 )
-from halper.utils import db_clear_table_data, db_tables_have_data, errors, settings
+from halper.utils import db_clear_table_data, db_tables_have_data, errors
 
 
 class Indexer:
@@ -29,10 +31,12 @@ class Indexer:
     Initialize the indexer to create or rebuild the index of commands. The indexer scans for command files based on the configuration settings and updates the database accordingly.
 
     Args:
+        config (Config): The settings that select and categorize the commands.
         rebuild (bool, optional): Specify whether to rebuild the index from scratch. Defaults to False.
     """
 
-    def __init__(self, *, rebuild: bool = False) -> None:
+    def __init__(self, *, config: Config, rebuild: bool = False) -> None:
+        self.config = config
         self.result = IndexResult()
 
         # Set rebuild flag
@@ -50,7 +54,7 @@ class Indexer:
         """
         files = []
 
-        for user_glob in settings.file_globs:
+        for user_glob in self.config.file_globs:
             # Expand '~' to home directory
             glob_path = re.sub(r"^~", str(Path.home()), user_glob)
 
@@ -68,8 +72,8 @@ class Indexer:
             for file in files
             if file.is_file()
             and (
-                not settings.file_exclude_regex
-                or not re.search(settings.file_exclude_regex, str(file), flags=re.IGNORECASE)
+                not self.config.file_exclude_regex
+                or not re.search(self.config.file_exclude_regex, str(file), flags=re.IGNORECASE)
             )
         ]
 
@@ -174,14 +178,14 @@ class Indexer:
 
         Processes and inserts categories defined in the configuration into the database.
         """
-        if not settings.categories:
+        if not self.config.categories:
             return
 
-        config_categories = list(settings.categories.values())
-        pp.trace(f"Indexing categories: {[x.name for x in config_categories]}")
+        category_names = [category.name for category in self.config.categories]
+        pp.trace(f"Indexing categories: {category_names}")
 
-        Category.insert_many(config_categories).execute()
-        self.result.categories.extend([x.name for x in config_categories])
+        Category.insert_many([asdict(category) for category in self.config.categories]).execute()
+        self.result.categories.extend(category_names)
 
     @staticmethod
     def _add_commands(command_list: list[dict]) -> int:
@@ -315,7 +319,7 @@ class Indexer:
 
         # Add commands to the database
         for file in track(File.select(), description="Processing files...", transient=True):
-            p = Parser(file.path)
+            p = Parser(path=file.path, config=self.config)
 
             found_commands = p.parse()
             self.result.files[Path(file.path)] = len(found_commands)

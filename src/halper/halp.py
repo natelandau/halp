@@ -12,7 +12,6 @@ from cappa.base import command, invoke
 from nclutils import pp
 
 from halper.constants import DB_PATH, PrintLevel
-from halper.utils import validate_settings
 
 
 @dataclass
@@ -212,7 +211,7 @@ class ConfigCommand:
 def main() -> None:  # pragma: no cover
     """Main function."""
     try:
-        invoke(obj=Halp, deps=[validate_settings])
+        invoke(obj=Halp)
     except KeyboardInterrupt as e:
         pp.info("Exiting...")
         raise cappa.Exit(code=1) from e

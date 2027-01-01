@@ -43,7 +43,3 @@ runs:
     - name: Install SQLite
       shell: bash
       run: sudo apt install -y sqlite3
-
-    - name: Create empty configuration file
-      shell: bash
-      run: mkdir -p /home/runner/.config/halp && cp ./src/halper/default_config.toml /home/runner/.config/halp/config.toml

@@ -5,9 +5,9 @@ from contextlib import closing
 
 import pytest
 
-from halper.utils import init_database  # isort: skip
 from halper.models import Category, File
 from halper.models.connection import database_proxy
+from halper.utils import init_database
 
 
 @pytest.mark.no_db

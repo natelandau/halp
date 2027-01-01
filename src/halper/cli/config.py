@@ -10,10 +10,11 @@ from rich.markdown import Markdown
 from rich.panel import Panel
 from rich.prompt import Confirm, Prompt
 
-from halper.constants import DEFAULT_CONFIG_PATH, USER_CONFIG_PATH
+from halper import constants
+from halper.constants import DEFAULT_CONFIG_PATH
 from halper.halp import ConfigCommand, Halp
 
-from .helpers import initialize_subcommand
+from .helpers import prepare_subcommand
 
 
 def get_file_glob() -> str:
@@ -153,7 +154,7 @@ def update_config_file(
     Note:
         This function modifies the USER_CONFIG_PATH file in place. The regex patterns are case-insensitive to handle variations in the TOML file format. Use this function after collecting new configuration values to persist them to disk.
     """
-    text = USER_CONFIG_PATH.read_text()
+    text = constants.USER_CONFIG_PATH.read_text()
     text = re.sub(r"file_globs += +\[.*\]", f"file_globs = {file_globs}", text, flags=re.IGNORECASE)
     text = re.sub(
         r"file_exclude_regex += +''",
@@ -173,7 +174,7 @@ def update_config_file(
         text,
         flags=re.IGNORECASE,
     )
-    USER_CONFIG_PATH.write_text(text)
+    constants.USER_CONFIG_PATH.write_text(text)
 
 
 def config_command(halp: Halp, cmd: ConfigCommand) -> None:
@@ -191,21 +192,22 @@ def config_command(halp: Halp, cmd: ConfigCommand) -> None:
     Note:
         Use this command to set up halp for first time use or to reconfigure settings. The interactive mode provides helpful explanations and validation, while non-interactive mode creates an empty config file that can be manually edited.
     """
-    initialize_subcommand(
-        halp=halp, subcommand=cmd, require_db_content=False, require_config=False, no_db=True
-    )
+    # Load no settings, so this command can replace a config file that is broken
+    prepare_subcommand(halp=halp, subcommand=cmd)
 
-    if USER_CONFIG_PATH.exists() and not Confirm.ask(
-        f"Configuration file already exists: {USER_CONFIG_PATH}\nOverwrite?"
+    if constants.USER_CONFIG_PATH.exists() and not Confirm.ask(
+        f"Configuration file already exists: {constants.USER_CONFIG_PATH}\nOverwrite?"
     ):
         pp.info("Exiting...")
         raise cappa.Exit(code=0)
 
     # Handle non-interactive mode
     if not cmd.interactive:
-        USER_CONFIG_PATH.parent.mkdir(parents=True, exist_ok=True)
-        copy_file(DEFAULT_CONFIG_PATH, USER_CONFIG_PATH)
-        pp.info(f":rocket: Empty configuration created. Edit before continuing: {USER_CONFIG_PATH}")
+        constants.USER_CONFIG_PATH.parent.mkdir(parents=True, exist_ok=True)
+        copy_file(DEFAULT_CONFIG_PATH, constants.USER_CONFIG_PATH)
+        pp.info(
+            f":rocket: Empty configuration created. Edit before continuing: {constants.USER_CONFIG_PATH}"
+        )
         raise cappa.Exit(code=0)
 
     pp.header("Create new configuration file")
@@ -233,13 +235,13 @@ comment_placement = "{comment_placement}"
             raise cappa.Exit(code=0)
 
         # Create and update config file
-        USER_CONFIG_PATH.parent.mkdir(parents=True, exist_ok=True)
-        copy_file(DEFAULT_CONFIG_PATH, USER_CONFIG_PATH, console=pp.console())
+        constants.USER_CONFIG_PATH.parent.mkdir(parents=True, exist_ok=True)
+        copy_file(DEFAULT_CONFIG_PATH, constants.USER_CONFIG_PATH, console=pp.console())
         update_config_file(
             file_globs, file_exclude_regex, command_name_ignore_regex, comment_placement
         )
 
-        pp.info(f"\n:rocket: Config created successfully: {USER_CONFIG_PATH}")
+        pp.info(f"\n:rocket: Config created successfully: {constants.USER_CONFIG_PATH}")
         raise cappa.Exit(code=0)
 
     except KeyboardInterrupt as e:
