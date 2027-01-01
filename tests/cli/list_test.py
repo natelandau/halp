@@ -9,17 +9,6 @@ from halper.halp import Halp
 from halper.utils import settings
 
 
-@pytest.fixture(autouse=True)
-def mock_initialize_subcommand(mocker, tmp_path):
-    """Mock the initialization of the halp config file for testing to allow tests to run without a real config file.
-
-    This fixture automatically runs before each test to create a temporary config file and patch the USER_CONFIG_PATH. This ensures tests have a clean, isolated config environment without affecting the real user config.
-    """
-    path_to_config = tmp_path / "halp.toml"
-    path_to_config.touch()
-    mocker.patch("halper.cli.helpers.USER_CONFIG_PATH", path_to_config)
-
-
 def test_list_default(mock_config, capsys, populate_db, debug) -> None:
     """Verify that list command displays all non-hidden commands with default formatting."""
     # Given: Configure test environment with populated database

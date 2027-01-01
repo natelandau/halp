@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import os
 import re
 import sys
@@ -10,11 +11,23 @@ from typing import TYPE_CHECKING
 
 from duty import duty, tools
 
+from halper.constants import PROJECT_ROOT_PATH, USER_CONFIG_PATH
+
 if TYPE_CHECKING:
     from duty.context import Context
 
 PY_SRC_PATHS = (Path(_) for _ in ("src/", "tests/", "duties.py", "scripts/") if Path(_).exists())
 PY_SRC_LIST = tuple(str(_) for _ in PY_SRC_PATHS)
+PYTEST_PATHS = ("src", "tests")
+# Every tracked file the tests read. A missing path lets the gate skip when it must run.
+TEST_GATE_PATHS = (
+    "src/",
+    "tests/",
+    "pyproject.toml",
+    "uv.lock",
+    ".python-version",
+    "duties.py",
+)
 CI = os.environ.get("CI", "0") in {"1", "true", "yes", ""}
 
 
@@ -119,21 +132,47 @@ def update(ctx: Context) -> None:
     ctx.run(["prek", "autoupdate"], title="prek autoupdate", capture=CI)
 
 
+def test_gate_name() -> str:
+    """Name the test gate after the test inputs that git does not track.
+
+    The settings object loads both config files at import, so a change to either one, or to the
+    Python version, must run the tests again.
+
+    Returns:
+        str: Gate name, with a hash of the untracked inputs after the "@".
+    """
+    digest = hashlib.sha256(sys.version.encode())
+    for config_path in (USER_CONFIG_PATH, PROJECT_ROOT_PATH / "dev-config.toml"):
+        content = config_path.read_bytes() if config_path.exists() else b""
+        digest.update(hashlib.sha256(content).digest())
+    return f"test@{digest.hexdigest()[:12]}"
+
+
 @duty()
 def test(ctx: Context, *cli_args: str) -> None:
     """Test package and generate coverage reports."""
+    pytest_command = [
+        "pytest",
+        "--config-file=pyproject.toml",
+        "--color=yes",
+        "--cov",
+        "--cov-config=pyproject.toml",
+        "--cov-report=xml",
+        "--cov-report=term",
+        # A subset of the tests cannot reach the coverage minimum
+        *(("--cov-fail-under=0", *cli_args) if cli_args else ()),
+        *PYTEST_PATHS,
+    ]
+    gate_command = [
+        "gate-cache",
+        f"--name={test_gate_name()}",
+        *(f"--path={path}" for path in TEST_GATE_PATHS),
+        "--junit=.cache/pytest.xml",
+        "--",
+    ]
     ctx.run(
-        tools.pytest(
-            "tests",
-            config_file="pyproject.toml",
-            color="yes",
-        ).add_args(
-            "--cov",
-            "--cov-config=pyproject.toml",
-            "--cov-report=xml",
-            "--cov-report=term",
-            *cli_args,
-        ),
+        # Extra arguments can select a subset of the tests, which must not count as a full pass
+        pytest_command if cli_args else [*gate_command, *pytest_command],
         title=pyprefix("Running tests"),
         capture=CI,
     )

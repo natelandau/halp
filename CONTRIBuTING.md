@@ -28,6 +28,8 @@ Some things to consider when developing:
 - Ensure all the code passes linting with `duty lint`
 - Ensure all the code passes tests with `duty test`
 
+If the tests already passed on the same code, `duty test` skips them. To run them again, use `GATE_CACHE_DISABLE=1 duty test`.
+
 ### Committing
 
 Confirm you have installed the pre-commit hooks included in the repository. These automatically run some of the checks described earlier each time you run git commit, and over time can reduce development overhead quite considerably.
