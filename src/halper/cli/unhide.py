@@ -1,13 +1,11 @@
-"""Hide subcommand."""
+"""Unhide subcommand."""
 
 import cappa
 from nclutils import pp
-from peewee import DoesNotExist
 
 from halper.halp import Halp, UnhideCommand
-from halper.models import Command
 
-from .helpers import initialize_subcommand
+from .helpers import initialize_subcommand, set_commands_hidden
 
 
 def unhide_command(halp: Halp, cmd: UnhideCommand) -> None:
@@ -15,24 +13,10 @@ def unhide_command(halp: Halp, cmd: UnhideCommand) -> None:
     initialize_subcommand(halp=halp, subcommand=cmd, require_db_content=False)
 
     try:
-        commands = [int(x) for x in cmd.commands]
-    except ValueError as e:
-        pp.error(f"All commands must be integers: {', '.join(cmd.commands)}")
+        set_commands_hidden(command_ids=cmd.commands, hidden=False)
+    except cappa.Exit:
         pp.info("Exiting...")
-        raise cappa.Exit(code=1) from e
-
-    for db_id in commands:
-        try:
-            command = Command.get(db_id)
-        except DoesNotExist as e:
-            pp.error(f"Command not found: {db_id}")
-            pp.info("Exiting...")
-            raise cappa.Exit(code=1) from e
-
-        command.hidden = False
-        command.save()
-
-        pp.success(f"Unhide {command.name} (#{command.id})")
+        raise
 
     pp.info(":rocket: Done!")
     raise cappa.Exit(code=0)

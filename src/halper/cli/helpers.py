@@ -4,6 +4,7 @@ from typing import TypeAlias
 
 import cappa
 from nclutils import pp
+from peewee import DoesNotExist
 
 from halper import constants
 from halper.config import Config, ConfigError, load_config
@@ -94,3 +95,35 @@ def initialize_subcommand(
         raise cappa.Exit(code=1)
 
     return config
+
+
+def set_commands_hidden(*, command_ids: list[str], hidden: bool) -> None:
+    """Hide or unhide commands, and print each one that changes.
+
+    Check that every ID is a number before the first change. An ID that is not in the database
+    stops the run, but the commands before it stay changed.
+
+    Args:
+        command_ids: The IDs that the user gave.
+        hidden: True to hide the commands, False to show them again.
+
+    Raises:
+        cappa.Exit: Exit with code 1 if an ID is not an integer or no command has it.
+    """
+    try:
+        database_ids = [int(command_id) for command_id in command_ids]
+    except ValueError as e:
+        pp.error(f"All commands must be integers: {', '.join(command_ids)}")
+        raise cappa.Exit(code=1) from e
+
+    for database_id in database_ids:
+        try:
+            command = Command.get(database_id)
+        except DoesNotExist as e:
+            pp.error(f"Command not found: {database_id}")
+            raise cappa.Exit(code=1) from e
+
+        command.hidden = hidden
+        command.save()
+
+        pp.success(f"{'Hide' if hidden else 'Unhide'} {command.name} (#{command.id})")
