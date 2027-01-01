@@ -1,17 +1,17 @@
 """Representation of a command."""
 
-from peewee import AutoField, BooleanField, ForeignKeyField, Model, TextField
+from peewee import AutoField, BooleanField, ForeignKeyField, TextField
 from rich.syntax import Syntax
 from rich.table import Table
 
 from halper.constants import CommandType
 
 from .category import Category, CommandCategory
-from .connection import database_proxy
+from .connection import BaseModel
 from .file import File, TempFile
 
 
-class TempCommand(Model):
+class TempCommand(BaseModel):
     """Temporary commands model."""
 
     code = TextField()
@@ -22,13 +22,8 @@ class TempCommand(Model):
     hidden = BooleanField(default=False)
     has_custom_description = BooleanField(default=False)
 
-    class Meta:
-        """Meta class for base model."""
 
-        database = database_proxy
-
-
-class Command(Model):
+class Command(BaseModel):
     """Commands model."""
 
     id = AutoField()  # Explicit PK so type checkers see Peewee's auto-created primary key
@@ -123,8 +118,3 @@ class Command(Model):
                 return Syntax("\n".join(code), "shell", dedent=True, padding=pad)
             case _:
                 return Syntax(self.code, "shell")
-
-    class Meta:
-        """Meta class for base model."""
-
-        database = database_proxy

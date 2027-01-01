@@ -1,5 +1,7 @@
 """Test the config subcommand."""
 
+import tomllib
+
 import cappa
 import pytest
 
@@ -83,7 +85,7 @@ def test_new_default_interactive(capsys, debug, tmp_path, mocker) -> None:
     path_to_dotfile.touch()
     mocker.patch(
         "halper.cli.config.Prompt.ask",
-        side_effect=[str(path_to_dotfile), r"\.git/", r"^_\d", "best"],
+        side_effect=[str(path_to_dotfile), r"\.git/", r"^it's_\d", "above"],
     )
 
     # Final saving of the config
@@ -99,21 +101,16 @@ def test_new_default_interactive(capsys, debug, tmp_path, mocker) -> None:
     # Then: Verify config file matches default template
     output = capsys.readouterr().out
 
-    # debug(output)
-
     assert "Config created successfully" in output
 
-    lines_to_check = [
-        "dotfiles.sh']",
-        "file_exclude_regex = '\\.git/'",
-        "command_name_ignore_regex = '^_\\d'",
-        'comment_placement = "best"',
-    ]
-    file_contents = path_to_config.read_text()
-    for line in lines_to_check:
-        assert line in file_contents
-
-    # debug(path_to_config.read_text(), "config_file")
+    saved = tomllib.loads(path_to_config.read_text())
+    assert saved == {
+        "file_globs": [str(path_to_dotfile)],
+        "file_exclude_regex": r"\.git/",
+        "command_name_ignore_regex": r"^it's_\d",
+        "comment_placement": "above",
+        "categories": {},
+    }
 
 
 def test_config_replaces_a_broken_file(mocker, write_user_config) -> None:

@@ -7,23 +7,18 @@ from nclutils import pp
 from peewee import Model, PeeweeException, SqliteDatabase, TextField
 
 from halper.models import Category, Command, CommandCategory, File
-from halper.models.connection import database_proxy
+from halper.models.connection import BaseModel, database_proxy
 
 from .errors import AppDirectoryError
 
 
-class HalpInfo(Model):
+class HalpInfo(BaseModel):
     """HALP info model.
 
     This model is used to store the current application version in the database so it can be used to check for database compatibility and migrations.
     """
 
     version = TextField()
-
-    class Meta:
-        """Meta class for base model."""
-
-        database = database_proxy
 
 
 def init_database(*, current_version: str, db_path: Path) -> None:

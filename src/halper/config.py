@@ -7,7 +7,7 @@ import os
 import re
 import tomllib
 from collections import ChainMap
-from dataclasses import dataclass, fields
+from dataclasses import dataclass, fields, replace
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
@@ -77,42 +77,32 @@ class _SourcedValue:
 
 
 @dataclass(frozen=True)
-class _CategoryProblem:
-    """Describe one mistake inside the categories table."""
+class _Problem:
+    """Describe a value that cannot be used. `subkey` locates it inside a table, as in `.git.name`."""
 
-    key: str
     value: object
     expected: str
+    subkey: str = ""
 
 
 class _InvalidValueError(Exception):
-    """Signal that a raw value cannot convert, carrying what was expected."""
+    """Signal that a raw value cannot convert, carrying every problem found in it."""
 
-    def __init__(self, expected: str) -> None:
-        self.expected = expected
-        super().__init__(expected)
-
-
-class _InvalidCategoriesError(Exception):
-    """Signal that the categories table has mistakes, carrying all of them."""
-
-    def __init__(self, problems: Sequence[_CategoryProblem]) -> None:
-        self.problems = tuple(problems)
-        super().__init__(", ".join(problem.key for problem in problems))
+    def __init__(self, *problems: _Problem) -> None:
+        self.problems = problems
+        super().__init__(", ".join(problem.expected for problem in problems))
 
 
 def _to_str(value: object) -> str:
     if isinstance(value, str):
         return value
-    msg = "a string"
-    raise _InvalidValueError(msg)
+    raise _InvalidValueError(_Problem(value=value, expected="a string"))
 
 
 def _to_name(value: object) -> str:
     if isinstance(value, str) and value.strip():
         return value
-    msg = "a name that is not empty"
-    raise _InvalidValueError(msg)
+    raise _InvalidValueError(_Problem(value=value, expected="a name that is not empty"))
 
 
 def _to_regex(value: object) -> str:
@@ -120,8 +110,7 @@ def _to_regex(value: object) -> str:
     try:
         re.compile(text, flags=re.IGNORECASE)
     except re.error as e:
-        msg = f"a valid regex ({e})"
-        raise _InvalidValueError(msg) from e
+        raise _InvalidValueError(_Problem(value=value, expected=f"a valid regex ({e})")) from e
     return text
 
 
@@ -129,34 +118,24 @@ def _to_comment_placement(value: object) -> CommentPlacement:
     try:
         return CommentPlacement(_to_str(value).strip().lower())
     except (ValueError, _InvalidValueError) as e:
-        msg = f"one of {', '.join(CommentPlacement)}"
-        raise _InvalidValueError(msg) from e
+        expected = f"one of {', '.join(CommentPlacement)}"
+        raise _InvalidValueError(_Problem(value=value, expected=expected)) from e
 
 
 def _to_path(value: object) -> Path:
     text = _to_str(value)
     if not text:
-        msg = "a path that is not empty"
-        raise _InvalidValueError(msg)
+        raise _InvalidValueError(_Problem(value=value, expected="a path that is not empty"))
     return Path(text).expanduser().absolute()
 
 
-def _parse_toml_value(text: str, *, expected: str) -> object:
-    try:
-        return tomllib.loads(f"v = {text}")["v"]
-    except tomllib.TOMLDecodeError as e:
-        msg = f"{expected} ({e})"
-        raise _InvalidValueError(msg) from e
-
-
 def _to_globs(value: object) -> tuple[str, ...]:
+    if isinstance(value, list):
+        globs = tuple(item for item in value if isinstance(item, str) and item.strip())
+        if len(globs) == len(value):
+            return globs
     expected = 'a list of paths or globs, such as ["~/.bashrc"]'
-    if not isinstance(value, list):
-        raise _InvalidValueError(expected)
-    globs = [item for item in value if isinstance(item, str) and item.strip()]
-    if len(globs) != len(value):
-        raise _InvalidValueError(expected)
-    return tuple(globs)
+    raise _InvalidValueError(_Problem(value=value, expected=expected))
 
 
 _CATEGORY_CONVERTERS: dict[str, Callable[[object], str]] = {
@@ -169,59 +148,48 @@ _CATEGORY_CONVERTERS: dict[str, Callable[[object], str]] = {
 }
 
 
-def _convert_category(
-    category_key: str, table: Mapping[str, object], problems: list[_CategoryProblem]
-) -> CategoryConfig | None:
+def _to_category(value: object) -> CategoryConfig:
+    if not isinstance(value, dict):
+        raise _InvalidValueError(_Problem(value=value, expected="a table of settings"))
+
     converted: dict[str, str] = {}
-    problem_count = len(problems)
-    values = {"name": None, **{key.lower(): value for key, value in table.items()}}
-    for key, value in values.items():
+    problems: list[_Problem] = []
+    # Start with no name, so a category without one fails the same check as an empty name
+    for key, item in {"name": None, **{key.lower(): item for key, item in value.items()}}.items():
         converter = _CATEGORY_CONVERTERS.get(key)
         if converter is None:
             expected = f"one of the settings {', '.join(_CATEGORY_CONVERTERS)}"
-            problems.append(
-                _CategoryProblem(key=f"{category_key}.{key}", value=value, expected=expected)
-            )
+            problems.append(_Problem(value=item, expected=expected, subkey=f".{key}"))
             continue
         try:
-            converted[key] = converter(value)
+            converted[key] = converter(item)
         except _InvalidValueError as e:
-            problems.append(
-                _CategoryProblem(key=f"{category_key}.{key}", value=value, expected=e.expected)
-            )
-    return CategoryConfig(**converted) if len(problems) == problem_count else None
+            problems.extend(replace(problem, subkey=f".{key}") for problem in e.problems)
+    if problems:
+        raise _InvalidValueError(*problems)
+    return CategoryConfig(**converted)
 
 
 def _to_categories(value: object) -> tuple[CategoryConfig, ...]:
     if not isinstance(value, dict):
-        msg = "a table of categories"
-        raise _InvalidValueError(msg)
+        raise _InvalidValueError(_Problem(value=value, expected="a table of categories"))
 
     categories: dict[str, CategoryConfig] = {}
-    problems: list[_CategoryProblem] = []
-    for raw_key, table in value.items():
-        category_key = f"categories.{raw_key}"
-        if not isinstance(table, dict):
-            problems.append(
-                _CategoryProblem(key=category_key, value=table, expected="a table of settings")
+    problems: list[_Problem] = []
+    for key, table in value.items():
+        try:
+            category = _to_category(table)
+        except _InvalidValueError as e:
+            problems.extend(
+                replace(problem, subkey=f".{key}{problem.subkey}") for problem in e.problems
             )
-            continue
-        category = _convert_category(category_key=category_key, table=table, problems=problems)
-        if category is None:
             continue
         if category.name in categories:
-            problems.append(
-                _CategoryProblem(
-                    key=f"{category_key}.name",
-                    value=category.name,
-                    expected="a name that no other category has",
-                )
-            )
-            continue
+            expected = "a name that no other category has"
+            problems.append(_Problem(value=category.name, expected=expected, subkey=f".{key}.name"))
         categories[category.name] = category
-
     if problems:
-        raise _InvalidCategoriesError(problems)
+        raise _InvalidValueError(*problems)
     return tuple(categories.values())
 
 
@@ -235,25 +203,32 @@ _CONVERTERS: dict[str, Callable[[object], object]] = {
 }
 
 
-def _split_globs_text(text: str) -> object:
+def _parse_toml_value(text: str) -> object:
+    try:
+        return tomllib.loads(f"v = {text}")["v"]
+    except tomllib.TOMLDecodeError as e:
+        raise _InvalidValueError(_Problem(value=text, expected=f"a TOML value ({e})")) from e
+
+
+def _parse_globs_text(text: str) -> object:
     if text.lstrip().startswith("["):
-        return _parse_toml_value(text, expected="a TOML array of strings")
+        return _parse_toml_value(text)
     return [item.strip() for item in text.split(",")]
-
-
-def _parse_categories_text(text: str) -> object:
-    return _parse_toml_value(text, expected="a TOML inline table")
 
 
 # Settings that are not strings need parsing, because an environment variable holds only text
 _ENVIRONMENT_PARSERS: dict[str, Callable[[str], object]] = {
-    "file_globs": _split_globs_text,
-    "categories": _parse_categories_text,
+    "file_globs": _parse_globs_text,
+    "categories": _parse_toml_value,
 }
 
 
-def _describe_invalid(key: str, *, sourced: _SourcedValue, expected: str) -> str:
-    return f"`{key}` from {sourced.source}: {sourced.value!r} is invalid; expected {expected}"
+def _describe_problems(error: _InvalidValueError, *, key: str, source: str) -> list[str]:
+    return [
+        f"`{key}{problem.subkey}` from {source}: {problem.value!r} is invalid; "
+        f"expected {problem.expected}"
+        for problem in error.problems
+    ]
 
 
 def _read_toml(path: Path, errors: list[str]) -> dict[str, Any]:
@@ -296,14 +271,12 @@ def _read_environment(environ: Mapping[str, str], errors: list[str]) -> dict[str
         # An empty variable counts as unset, so a blanked export cannot break every run
         if not text:
             continue
-        sourced = _SourcedValue(value=text, source=f"environment variable {variable}")
-        if parser := _ENVIRONMENT_PARSERS.get(key):
-            try:
-                sourced = _SourcedValue(value=parser(text), source=sourced.source)
-            except _InvalidValueError as e:
-                errors.append(_describe_invalid(key, sourced=sourced, expected=e.expected))
-                continue
-        layer[key] = sourced
+        source = f"environment variable {variable}"
+        parser = _ENVIRONMENT_PARSERS.get(key)
+        try:
+            layer[key] = _SourcedValue(value=parser(text) if parser else text, source=source)
+        except _InvalidValueError as e:
+            errors.extend(_describe_problems(e, key=key, source=source))
     return layer
 
 
@@ -313,16 +286,7 @@ def _convert_all(values: Mapping[str, _SourcedValue], errors: list[str]) -> dict
         try:
             converted[key] = _CONVERTERS[key](sourced.value)
         except _InvalidValueError as e:
-            errors.append(_describe_invalid(key, sourced=sourced, expected=e.expected))
-        except _InvalidCategoriesError as e:
-            errors.extend(
-                _describe_invalid(
-                    problem.key,
-                    sourced=_SourcedValue(value=problem.value, source=sourced.source),
-                    expected=problem.expected,
-                )
-                for problem in e.problems
-            )
+            errors.extend(_describe_problems(e, key=key, source=sourced.source))
     return converted
 
 

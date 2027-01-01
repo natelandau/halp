@@ -5,14 +5,13 @@ from peewee import (
     BooleanField,
     DeferredForeignKey,
     ForeignKeyField,
-    Model,
     TextField,
 )
 
-from .connection import database_proxy
+from .connection import BaseModel
 
 
-class Category(Model):
+class Category(BaseModel):
     """Categories model."""
 
     id = AutoField()  # Explicit PK so type checkers see Peewee's auto-created primary key
@@ -27,13 +26,8 @@ class Category(Model):
         """Return string representation of category."""
         return f"{self.__data__}"
 
-    class Meta:
-        """Meta class for base model."""
 
-        database = database_proxy
-
-
-class TempCategory(Model):
+class TempCategory(BaseModel):
     """Temporary categories model."""
 
     name = TextField(unique=True)
@@ -43,13 +37,8 @@ class TempCategory(Model):
     command_name_regex = TextField(null=True)
     path_regex = TextField(null=True)
 
-    class Meta:
-        """Meta class for base model."""
 
-        database = database_proxy
-
-
-class CommandCategory(Model):
+class CommandCategory(BaseModel):
     """Command categories model."""
 
     command = DeferredForeignKey("Command", backref="categories")
@@ -60,20 +49,10 @@ class CommandCategory(Model):
         """Return string representation of command category."""
         return f"{self.__data__}"
 
-    class Meta:
-        """Meta class for base model."""
 
-        database = database_proxy
-
-
-class TempCommandCategory(Model):
+class TempCommandCategory(BaseModel):
     """Temporary command categories model."""
 
     command = DeferredForeignKey("TempCommand", backref="categories")
     category = ForeignKeyField(TempCategory, backref="commands")
     is_custom = BooleanField(default=False)
-
-    class Meta:
-        """Meta class for base model."""
-
-        database = database_proxy

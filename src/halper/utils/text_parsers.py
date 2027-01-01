@@ -19,6 +19,17 @@ STANDALONE_COMMENT = (
 )
 
 
+def _choose_description(
+    comment_placement: CommentPlacement, *, above: str | None, inline: str | None
+) -> str | None:
+    """Choose the comment that describes a command, from the two places that can hold one."""
+    if comment_placement is CommentPlacement.ABOVE:
+        return above
+    if comment_placement is CommentPlacement.INLINE:
+        return inline or None
+    return inline or above
+
+
 def alias_parser(comment_placement: CommentPlacement) -> Parser:
     """Build a parser that extracts an alias definition.
 
@@ -39,11 +50,7 @@ def alias_parser(comment_placement: CommentPlacement) -> Parser:
         alias_name = regex(r"[^=\s\\\$`]+") << string("=")
 
         # Parse
-        above_comment = None
-        if comment_placement in {CommentPlacement.BEST, CommentPlacement.ABOVE}:
-            above_comment = yield STANDALONE_COMMENT.optional()
-        else:
-            yield STANDALONE_COMMENT.optional()
+        above_comment = yield STANDALONE_COMMENT.optional()
 
         yield NEWLINE.optional()
 
@@ -60,15 +67,17 @@ def alias_parser(comment_placement: CommentPlacement) -> Parser:
         elif quotation is None:
             value = yield regex(r"[^\s\n]+")
 
-        inline_comment = None
-        if comment_placement in {CommentPlacement.INLINE, CommentPlacement.BEST}:
-            inline_comment = yield COMMENT_ON_LINE.optional()
-        else:
-            yield COMMENT_ON_LINE.optional()
+        inline_comment = yield COMMENT_ON_LINE.optional()
 
         yield NEWLINE.optional()
 
-        return {"name": name, "code": value, "description": inline_comment or above_comment}
+        return {
+            "name": name,
+            "code": value,
+            "description": _choose_description(
+                comment_placement, above=above_comment, inline=inline_comment
+            ),
+        }
 
     return parse_alias
 
@@ -95,11 +104,7 @@ def export_parser(comment_placement: CommentPlacement) -> Parser:
         # Parse
         yield NEWLINE.optional()
 
-        above_comment = None
-        if comment_placement in {CommentPlacement.BEST, CommentPlacement.ABOVE}:
-            above_comment = yield STANDALONE_COMMENT.optional()
-        else:
-            yield STANDALONE_COMMENT.optional()
+        above_comment = yield STANDALONE_COMMENT.optional()
 
         yield NEWLINE.optional()
 
@@ -115,15 +120,17 @@ def export_parser(comment_placement: CommentPlacement) -> Parser:
         else:
             value = yield regex(r"[^\s\n]+")
 
-        inline_comment = None
-        if comment_placement in {CommentPlacement.INLINE, CommentPlacement.BEST}:
-            inline_comment = yield COMMENT_ON_LINE.optional()
-        else:
-            yield COMMENT_ON_LINE.optional()
+        inline_comment = yield COMMENT_ON_LINE.optional()
 
         yield NEWLINE.optional()
 
-        return {"name": name, "code": value, "description": inline_comment or above_comment}
+        return {
+            "name": name,
+            "code": value,
+            "description": _choose_description(
+                comment_placement, above=above_comment, inline=inline_comment
+            ),
+        }
 
     return parse_export
 
@@ -154,11 +161,7 @@ def function_parser(comment_placement: CommentPlacement) -> Parser:
         func_end = regex(r"[\s]\}")
 
         # Parse
-        above_comment = None
-        if comment_placement in {CommentPlacement.BEST, CommentPlacement.ABOVE}:
-            above_comment = yield STANDALONE_COMMENT.optional()
-        else:
-            yield STANDALONE_COMMENT.optional()
+        above_comment = yield STANDALONE_COMMENT.optional()
 
         yield NEWLINE.optional()
 
@@ -169,9 +172,7 @@ def function_parser(comment_placement: CommentPlacement) -> Parser:
         yield func_start
         body = yield func_body
 
-        inline_comment = None
-        if comment_placement in {CommentPlacement.INLINE, CommentPlacement.BEST}:
-            inline_comment = parse_function_body_comment.parse(body)
+        inline_comment = parse_function_body_comment.parse(body)
 
         yield func_end
 
@@ -179,7 +180,9 @@ def function_parser(comment_placement: CommentPlacement) -> Parser:
             "name": name,
             "args": args,
             "code": body,
-            "description": inline_comment or above_comment,
+            "description": _choose_description(
+                comment_placement, above=above_comment, inline=inline_comment
+            ),
         }
 
     return parse_function

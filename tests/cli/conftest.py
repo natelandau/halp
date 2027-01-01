@@ -13,10 +13,12 @@ from halper import constants
 def _render_toml(settings: dict[str, object]) -> str:
     """Render settings as TOML. JSON strings and lists of strings are valid TOML values."""
     categories = settings.pop("categories", {})
-    lines = [f"{key} = {json.dumps(value)}" for key, value in settings.items()]
+    lines = [f"{key} = {json.dumps(value, ensure_ascii=False)}" for key, value in settings.items()]
     for category_key, category in categories.items():
         lines.append(f"[categories.{category_key}]")
-        lines.extend(f"{key} = {json.dumps(value)}" for key, value in category.items())
+        lines.extend(
+            f"{key} = {json.dumps(value, ensure_ascii=False)}" for key, value in category.items()
+        )
     return "\n".join(lines) + "\n"
 
 
