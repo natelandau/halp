@@ -11,10 +11,15 @@ from .helpers import initialize_subcommand
 
 
 def index_command(halp: Halp, cmd: IndexCommand) -> None:
-    """Index subcommand.
+    """Index the commands in the configured files, and print what was found.
+
+    Args:
+        halp (Halp): The command line arguments that apply to every subcommand.
+        cmd (IndexCommand): The arguments of this subcommand.
 
     Raises:
-        cappa.Exit: Exit with code 1 if no commands are indexed, or with code 0 after successful command execution
+        cappa.Exit: Exit with code 0 when done, or with code 1 if the settings cannot load or no
+            files match the configured globs.
     """
     config = initialize_subcommand(halp=halp, subcommand=cmd)
 

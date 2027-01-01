@@ -24,14 +24,22 @@ NO_COMMAND_FOUND_MESSAGE = "No command found matching: {search_string}"
 
 
 def search_command(halp: Halp, cmd: SearchCommand) -> None:
-    """Search subcommand.
+    """Show the details of the commands that match a search.
+
+    Explain a command that has options with mankier.com. Show the tldr page when no indexed
+    command matches.
+
+    Args:
+        halp (Halp): The command line arguments that apply to every subcommand.
+        cmd (SearchCommand): The arguments of this subcommand.
 
     Raises:
-        cappa.Exit: Exit with code 1 if no commands are indexed, or with code 0 after successful command execution
+        cappa.Exit: Exit with code 0 if something was found, or with code 1 if the settings cannot
+            load, no commands are indexed, nothing matches, or a request fails.
     """
     initialize_subcommand(halp=halp, subcommand=cmd, require_db_content=True)
 
-    # The database of commands and tldr pages only contains commands without arguments. We check the online help database from mankier for commands with arguments to print contextually relevant information.
+    # The index and the tldr pages hold only command names, so ask mankier.com about options
     if " " in cmd.input_string:
         try:
             description = get_mankier_description(cmd.input_string)

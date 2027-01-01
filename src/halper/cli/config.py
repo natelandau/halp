@@ -36,15 +36,11 @@ class ConfigAnswers:
 def get_file_glob() -> str:
     """Prompt user for a file glob pattern and validate it exists.
 
-    Repeatedly prompts the user to enter a file glob pattern until a valid one is provided. The function validates that the base path exists before accepting the input.
+    Repeatedly prompts the user to enter a file glob pattern until a valid one is provided. Validate that the base path exists before accepting the input.
 
     Returns:
         str: A validated file glob pattern with expanded user path. For example:
             '/home/user/.config/**/*.sh' or '/home/user/dotfiles/bashrc'
-
-    Note:
-        This function is used during config setup to specify which files should be indexed for commands.
-        It handles both direct file paths and glob patterns with wildcards.
     """
     glob_prompt = "Path or file glob for your dotfiles"
     while True:
@@ -90,10 +86,6 @@ def display_section_panel(title: str, content: str, width: int = 100) -> None:
         title (str): The title text to display at the top of the panel
         content (str): The markdown formatted content to display inside the panel
         width (int, optional): The width of the panel in characters. Defaults to 100.
-
-    Note:
-        This function is used to display sections of help text and prompts during the interactive
-        configuration process. The markdown content will be rendered with proper formatting.
     """
     panel = Panel(renderable=Markdown(content), width=width, title=title)
     pp.console().print("\n", panel)
@@ -102,19 +94,12 @@ def display_section_panel(title: str, content: str, width: int = 100) -> None:
 def get_config_input() -> ConfigAnswers:
     """Get user input to configure halp settings interactively.
 
-    Prompts the user for configuration values through a series of interactive prompts with
-    explanatory panels. Collects settings for file locations, exclusion patterns, and comment
-    parsing preferences.
+    Explain each setting in a panel before its prompt, so a new user can answer without reading
+    the documentation.
 
     Returns:
         ConfigAnswers: The answer to each prompt.
-
-    Note:
-        Use this function when setting up halp's configuration for the first time or when
-        updating configuration interactively. The function provides detailed help text and
-        validation for each setting to ensure valid configuration.
     """
-    # File glob section
     display_section_panel(
         title="Location of dotfiles",
         content="""
@@ -125,21 +110,18 @@ You can use globs to match files. For example, `~/.config/dotfiles/**/*.sh` will
     )
     file_globs = [get_file_glob()]
 
-    # Exclude files section
     display_section_panel(
         title="Exclude files",
         content="[bold]If you added a glob pattern, you can add a regex of files to exclude from the indexer.[/bold]\n[dim]Leave blank if not needed.[/dim]",
     )
     file_exclude_regex = get_regex("Regex of files to exclude")
 
-    # Exclude commands section
     display_section_panel(
         title="Exclude commands",
         content="[bold]If there are specific commands within your indexed files that you want to exclude, write a regex to exclude them here.[/bold]\n[dim]Leave blank if not needed.[/dim]",
     )
     command_name_ignore_regex = get_regex("Regex of commands to exclude")
 
-    # Comment placement section
     display_section_panel(
         title="Comment placement",
         content="""
@@ -226,17 +208,14 @@ def update_config_file(setting_lines: dict[str, str]) -> None:
 def config_command(halp: Halp, cmd: ConfigCommand) -> None:
     """Create or update the halp configuration file interactively or non-interactively.
 
-    Guides users through creating a new configuration file by prompting for file locations to index, exclusion patterns, and comment parsing preferences. Can also create an empty config file in non-interactive mode.
+    Prompt for each setting in interactive mode. Otherwise, copy the default config file for the user to edit.
 
     Args:
-        halp (Halp): The main application instance containing global settings
-        cmd (ConfigCommand): The config subcommand instance with interactive flag
+        halp (Halp): The command line arguments that apply to every subcommand.
+        cmd (ConfigCommand): The arguments of this subcommand.
 
     Raises:
-        cappa.Exit: Exit with code 0 if user cancels or after successful config creation
-
-    Note:
-        Use this command to set up halp for first time use or to reconfigure settings. The interactive mode provides helpful explanations and validation, while non-interactive mode creates an empty config file that can be manually edited.
+        cappa.Exit: Exit with code 0 if the user cancels, or after the config file is created
     """
     # Load no settings, so this command can replace a config file that is broken
     prepare_subcommand(halp=halp, subcommand=cmd)
@@ -247,7 +226,6 @@ def config_command(halp: Halp, cmd: ConfigCommand) -> None:
         pp.info(EXITING_MESSAGE)
         raise cappa.Exit(code=0)
 
-    # Handle non-interactive mode
     if not cmd.interactive:
         copy_file(src=DEFAULT_CONFIG_PATH, dst=constants.USER_CONFIG_PATH)
         pp.info(
@@ -266,7 +244,6 @@ def config_command(halp: Halp, cmd: ConfigCommand) -> None:
             pp.info(EXITING_MESSAGE)
             raise cappa.Exit(code=0)
 
-        # Create and update config file
         copy_file(src=DEFAULT_CONFIG_PATH, dst=constants.USER_CONFIG_PATH, console=pp.console())
         update_config_file(setting_lines)
 

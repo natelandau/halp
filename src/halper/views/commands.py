@@ -9,7 +9,15 @@ from halper.models import Command
 
 
 def code_syntax(command: Command, *, padding: bool = False) -> Syntax:
-    """Return rich syntax for command code."""
+    """Highlight a command's code as shell script.
+
+    Args:
+        command (Command): The command that has the code.
+        padding (bool, optional): Add space around the code. Defaults to False.
+
+    Returns:
+        Syntax: The code. An export also shows its name.
+    """
     pad = (1, 2) if padding else (0, 0)
 
     match command.command_type:
@@ -20,7 +28,6 @@ def code_syntax(command: Command, *, padding: bool = False) -> Syntax:
                 code=f"{command.name}={command.code}", lexer="shell", dedent=True, padding=pad
             )
         case CommandType.FUNCTION.name:
-            # Remove leading newline if present
             code = command.code.splitlines()
             if code and not code[0] and len(code) > 1:
                 code = code[1:]
@@ -65,17 +72,12 @@ def _command_detail_table(command: Command, *, found_in_tldr: bool = False) -> T
 def command_detail_view(commands: list[Command], input_string: str, *, found_in_tldr: bool) -> None:
     """Display detailed command information in a formatted table view.
 
-    Format and print command details to the console, with options for full output and tldr integration. When multiple commands match, display a header showing the match count and separate each command with a horizontal rule. This function is useful for presenting command documentation in an organized, readable format.
+    When multiple commands match, display a header showing the match count and separate each command with a horizontal rule.
 
     Args:
         commands (list[Command]): List of Command objects containing details to display
         input_string (str): Original search string used to find these commands, shown in header
-        full_output (bool): Display comprehensive command details when True, abbreviated when False
         found_in_tldr (bool): Indicate if command documentation exists in tldr pages
-
-    Note:
-        Command IDs are shown when either full_output is True or multiple commands are displayed.
-        Uses rich console formatting for styled terminal output.
     """
     print_separator = len(commands) > 1
 

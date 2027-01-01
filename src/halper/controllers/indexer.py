@@ -30,9 +30,9 @@ NO_FILES_FOUND_MESSAGE = "No files found matching the globs in your configuratio
 
 
 class Indexer:
-    """Indexer class for creating and rebuilding the index of commands from configuration and file data.
+    """Create or rebuild the index of commands from the files that the configuration selects.
 
-    Initialize the indexer to create or rebuild the index of commands. The indexer scans for command files based on the configuration settings and updates the database accordingly.
+    Rebuild from scratch when the database has no commands, as on the first run.
 
     Args:
         config (Config): The settings that select and categorize the commands.
@@ -43,10 +43,7 @@ class Indexer:
         self.config = config
         self.result = IndexResult()
 
-        # Set rebuild flag
         self.rebuild: bool = rebuild
-
-        # If no data in the database, set rebuild flag to True. Useful for first run.
         if not self.rebuild:
             self.rebuild = not db_tables_have_data([Command])
 
@@ -59,7 +56,6 @@ class Indexer:
         files = []
 
         for user_glob in self.config.file_globs:
-            # Expand '~' to home directory
             glob_path = re.sub(pattern=r"^~", repl=str(Path.home()), string=user_glob)
 
             pp.trace(f"Searching for files matching: {glob_path}")
@@ -195,7 +191,6 @@ class Indexer:
             if not command or not category:
                 continue
 
-            # Delete auto-assigned categories
             CommandCategory.delete().where(
                 (CommandCategory.command == command) & (CommandCategory.category != category)
             ).execute()
@@ -209,7 +204,7 @@ class Indexer:
     def _add_categories(self) -> None:
         """Add categories from the configuration file to the database.
 
-        Processes and inserts categories defined in the configuration into the database.
+        Record their names in the result.
         """
         if not self.config.categories:
             return
@@ -253,7 +248,7 @@ class Indexer:
         5. Parses each file to extract commands
         6. Restores the user's command settings, unless rebuilding
 
-        This function enables maintaining an up-to-date searchable index of commands as source files change. Run this after modifying command files or changing the configuration.
+        Run after command files or the configuration change.
 
         Raises:
             cappa.Exit: If no files are found matching the configured globs.
@@ -261,21 +256,17 @@ class Indexer:
         with Command._meta.database.atomic():  # noqa: SLF001
             saved_settings = None if self.rebuild else self._save_settings()
 
-            # Clear production database entries
             db_clear_table_data([File, Category, Command, CommandCategory])
 
-            # Add categories to the database
             self._add_categories()
             categories = list(Category.select())
 
-            # Add files to the database
             try:
                 self._add_files()
             except errors.NoFilesFoundError as e:
                 pp.error(NO_FILES_FOUND_MESSAGE)
                 raise cappa.Exit(code=1) from e
 
-            # Add commands to the database
             for file in track(
                 sequence=File.select(), description="Processing files...", transient=True
             ):
@@ -291,7 +282,6 @@ class Indexer:
             if saved_settings:
                 self._restore_settings(saved_settings)
 
-            # Build details on command updates
             self.result.total_commands = Command.select().count()
 
             if saved_settings:

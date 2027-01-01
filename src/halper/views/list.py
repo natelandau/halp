@@ -17,7 +17,7 @@ COMMAND_COUNT_HEADER = "# Commands"
 def column_view(strings: list[str], name: str) -> Columns:
     """Create a formatted column view for displaying strings in a terminal.
 
-    Create a Rich Columns object that displays a list of strings in a formatted column layout with an auto-generated title showing the count. Useful for presenting lists of items in an organized, space-efficient way with consistent column widths.
+    Create a Rich Columns object that displays a list of strings in a formatted column layout with an auto-generated title showing the count.
 
     Args:
         strings (list[str]): List of strings to display in columns
@@ -44,22 +44,19 @@ def command_table_view(
 ) -> Table | None:
     """Create a rich table displaying command information.
 
-    Create a formatted table showing command details like name, categories, type and description. Useful for presenting command data in a clear, organized way with configurable display options.
+    Create a formatted table showing command details like name, categories, type and description.
 
     Args:
         commands (list[Command]): List of Command objects to display
         title (str, optional): Title text for the table. Defaults to "".
         show_categories (bool, optional): Show category column. Defaults to False.
         show_hidden (bool, optional): Show the ID column, which unhiding a command needs. Defaults to False.
-        full_output (bool, optional): Show all available columns. Defaults to False.
+        full_output (bool, optional): Show the type, ID, and file columns. Defaults to False.
 
     Returns:
         Table | None: Rich Table object containing formatted command data, or None if no commands to display
 
-    The table adapts its columns based on the display options:
-    - Basic view shows command name and description
-    - Categories view adds category column
-    - Full view shows all columns including type, ID and file path
+    Always show the command name and description. `full_output` adds the type, ID, and file name, but not the categories.
     """
     if not commands:
         return None

@@ -9,11 +9,10 @@ from parsy import Parser, generate, regex, string
 from halper.constants import CommandType, CommentPlacement
 from halper.models import ParsedCommand
 
-# Define shared grammar elements for parsing.
 WS = regex(r"[ \t]+").desc("whitespace")
 NEWLINE = regex(r"[\n\r]+").desc("newline")
 EOL = WS.optional() >> NEWLINE
-QUOTE = regex(r"['\"]")  # Match either a single or double quote
+QUOTE = regex(r"['\"]")
 COMMENT_ON_LINE = WS.optional() >> string("#") >> WS.optional() >> regex(r"[^\n\r]*")
 STANDALONE_COMMENT = NEWLINE.many() >> COMMENT_ON_LINE
 
@@ -176,7 +175,7 @@ def function_parser(comment_placement: CommentPlacement) -> Parser:
 def parse_function_body_comment() -> Generator[Parser, Any, str | None]:
     """Parse a string to extract a comment from a function body.
 
-    Looks for a comment within a function body and returns it.
+    Accept a comment only before the first line of code. Leave out a `DESC:` label.
 
     Returns:
         str | None: The comment found in the function body, or None if it has no comment.
@@ -225,7 +224,6 @@ def file_parser(comment_placement: CommentPlacement) -> Parser:
     def parse_file() -> Generator[Parser, Any, ParsedCommand]:
         # Grammar
 
-        # Match any line that does not start with 'alias', 'export', or 'function' and does not contain a function definition
         not_alias = regex(exp=r"(?!([ \t]*#.*?[\n\r])?[ \t]*alias)", flags=re.IGNORECASE).desc(
             "not_alias"
         )

@@ -12,7 +12,7 @@ class Command(BaseModel):
 
     id = AutoField()  # Explicit PK so type checkers see Peewee's auto-created primary key
     code = TextField()
-    command_type = TextField()  # CommandType enum value
+    command_type = TextField()  # CommandType member name, such as ALIAS
     description = TextField(null=True)
     file = ForeignKeyField(model=File, backref="commands", null=True)
     name = TextField(index=True)
@@ -25,7 +25,7 @@ class Command(BaseModel):
 
     @property
     def escaped_desc(self) -> str:
-        """Return escaped description."""
+        """Return the description with opening brackets escaped, so rich does not read them as markup."""
         return self.description.replace("[", "\\[") if self.description else ""
 
     @property
@@ -37,7 +37,6 @@ class Command(BaseModel):
         Returns:
             list[str]: A list of category names.
         """
-        # Retrieve category names associated with this command
         category_query = (
             Category.select(Category.name)
             .join(CommandCategory)
@@ -46,5 +45,4 @@ class Command(BaseModel):
             .order_by(Category.name)
         )
 
-        # Construct the list of category names
         return [category.name for category in category_query]

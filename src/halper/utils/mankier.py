@@ -22,7 +22,6 @@ def get_mankier_description(input_string: str) -> str:
         cappa.Exit: If there is an error contacting mankier.com.
         errors.MankierCommandNotFoundError: If the command is not found on mankier.com.
     """
-    # Get the command description as markdown
     url = f"https://www.mankier.com/api/v2/mans/{input_string.split(sep=' ', maxsplit=1)[0]}.1/sections/Description"
 
     try:

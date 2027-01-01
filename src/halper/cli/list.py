@@ -16,19 +16,15 @@ NO_CATEGORY_FOUND_MESSAGE = "No category found matching: '{category}'"
 def list_command(halp: Halp, cmd: ListCommand) -> None:
     """Display filtered command information in a formatted table view.
 
-    List and display commands from the database in a tabular format, with options to filter by category and control the output format. This function serves as the main handler for the 'list' subcommand, allowing users to browse available commands and categories in an organized way.
+    List commands from the database, with options to filter by category and control the output format.
 
     Args:
-        halp (Halp): Application configuration and settings object.
-        cmd (ListCommand): Command line arguments and flags for the list subcommand.
+        halp (Halp): The command line arguments that apply to every subcommand.
+        cmd (ListCommand): The arguments of this subcommand.
 
     Raises:
-        cappa.Exit: Exit with code 1 if there's a database error, or code 0 for normal completion
-            after displaying categories.
-
-    The function supports two main modes:
-        1. Category-based listing: Filter and display commands by category, or show category statistics
-        2. Full listing: Display all commands in a single table with configurable detail levels
+        cappa.Exit: Exit with code 0 after the list is shown, or with code 1 if the settings cannot
+            load, nothing matches, or there is a database error.
     """
     initialize_subcommand(halp=halp, subcommand=cmd, require_db_content=True)
     if cmd.category or cmd.list_categories:

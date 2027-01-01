@@ -211,7 +211,11 @@ class ConfigCommand:
 
 
 def main() -> None:  # pragma: no cover
-    """Main function."""
+    """Run the halp command line.
+
+    Raises:
+        cappa.Exit: Exit with code 1 if the user presses Ctrl-C.
+    """
     try:
         invoke(obj=Halp)
     except KeyboardInterrupt as e:

@@ -1,4 +1,4 @@
-"""Parses files for commands and adds them to the database."""
+"""Parse files for commands and find the categories that each command belongs to."""
 
 import re
 from collections.abc import Sequence
@@ -14,9 +14,9 @@ from halper.utils.text_parsers import file_parser
 
 
 class Parser:
-    """Extract shell script components from files and categorize them for database storage.
+    """Extract the commands in one file, and find the categories that each one belongs to.
 
-    This class handles parsing of command files, extracting relevant details like command names, code, and descriptions. It then categorizes these commands based on predefined patterns in the configuration before updating the database with this information.
+    Add a `File` row for the file, and the `uncategorized` category when a command needs it. Leave the commands themselves to the caller to store.
     """
 
     def __init__(
@@ -24,8 +24,8 @@ class Parser:
     ) -> None:
         """Initialize the parser with a file path.
 
-        Resolve the provided file path and set up the parser to process the file. Regexes
-        match in any letter case.
+        Resolve the path, and add a `File` row for it if the database has none. Regexes match in
+        any letter case.
 
         Args:
             path (Path | str): The path of the file to parse.
@@ -79,7 +79,7 @@ class Parser:
     def _categorize_command(self, command: ParsedCommand) -> list[Category]:
         """Categorize a command based on regex patterns defined in categories.
 
-        Use the provided command details to match against category regex patterns. If a command matches a category pattern, categorize the command accordingly.
+        Put a command that matches no category in `uncategorized`, and create that category if the database does not have it.
 
         Args:
             command (ParsedCommand): The parsed command details.
@@ -109,19 +109,17 @@ class Parser:
         return [default_cat]
 
     def parse(self) -> list[CategorizedCommand]:
-        """Parse the file and update the database with extracted command details.
+        """Extract and categorize the commands in the file, without storing them.
 
-        Read the file, extract command details, categorize them, and compile a list of commands with their associated categories. Ignore commands based on the ignore regex from the configuration.
+        Leave out commands that match the ignore regex from the configuration. Give no commands for a file that cannot be parsed.
 
         Returns:
             list[CategorizedCommand]: The commands to store, with their categories and file.
         """
-        # Ignore commands that match the ignore regex
         command_name_ignore_regex = self.config.command_name_ignore_regex
 
         categorized_commands: list[CategorizedCommand] = []
 
-        # Parse the file
         try:
             commands = file_parser(self.config.comment_placement).many().parse(self._read_text())
         except ParseError as e:
@@ -129,14 +127,12 @@ class Parser:
             return categorized_commands
 
         for command in commands:
-            # Pass over commands that match the ignore regex
             if command_name_ignore_regex and re.search(
                 pattern=command_name_ignore_regex, string=command.name, flags=self.regex_flags
             ):
                 pp.trace(f"Ignored command '{command.name}' in {self.path}")
                 continue
 
-            # Find categories for command
             categorized_commands.append(
                 CategorizedCommand(
                     name=command.name,

@@ -17,7 +17,14 @@ NO_CATEGORIES_FOUND_LABEL = "No categories found"
 
 
 def index_command_view(result: IndexResult, *, show_all_files: bool = False) -> None:
-    """Output the index command results."""
+    """Print a summary of an index run.
+
+    Always list files without commands, which can point to a mistake in the globs.
+
+    Args:
+        result (IndexResult): What the run found.
+        show_all_files (bool, optional): Also list the files that have commands. Defaults to False.
+    """
     pp.console().rule("Indexing results")
     grid = Table.grid(expand=False, padding=(0, 1))
     grid.add_column()
