@@ -155,25 +155,15 @@ def update_config_file(
         This function modifies the USER_CONFIG_PATH file in place. The regex patterns are case-insensitive to handle variations in the TOML file format. Use this function after collecting new configuration values to persist them to disk.
     """
     text = constants.USER_CONFIG_PATH.read_text()
-    text = re.sub(r"file_globs += +\[.*\]", f"file_globs = {file_globs}", text, flags=re.IGNORECASE)
-    text = re.sub(
-        r"file_exclude_regex += +''",
-        f"file_exclude_regex = '{file_exclude_regex}'",
-        text,
-        flags=re.IGNORECASE,
-    )
-    text = re.sub(
-        r"command_name_ignore_regex += +''",
-        f"command_name_ignore_regex = '{command_name_ignore_regex}'",
-        text,
-        flags=re.IGNORECASE,
-    )
-    text = re.sub(
-        r'comment_placement += +"BEST"',
-        f'comment_placement = "{comment_placement}"',
-        text,
-        flags=re.IGNORECASE,
-    )
+    replacements = {
+        r"file_globs += +\[.*\]": f"file_globs = {file_globs}",
+        r"file_exclude_regex += +''": f"file_exclude_regex = '{file_exclude_regex}'",
+        r"command_name_ignore_regex += +''": f"command_name_ignore_regex = '{command_name_ignore_regex}'",
+        r'comment_placement += +"BEST"': f'comment_placement = "{comment_placement}"',
+    }
+    for pattern, line in replacements.items():
+        # A function keeps backslashes in the user's regex from being read as escapes
+        text = re.sub(pattern, lambda _, line=line: line, text, flags=re.IGNORECASE)
     constants.USER_CONFIG_PATH.write_text(text)
 
 

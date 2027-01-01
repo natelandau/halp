@@ -83,7 +83,7 @@ def test_new_default_interactive(capsys, debug, tmp_path, mocker) -> None:
     path_to_dotfile.touch()
     mocker.patch(
         "halper.cli.config.Prompt.ask",
-        side_effect=[str(path_to_dotfile), "exclude_regex", "command_ignore_regex", "best"],
+        side_effect=[str(path_to_dotfile), r"\.git/", r"^_\d", "best"],
     )
 
     # Final saving of the config
@@ -105,8 +105,8 @@ def test_new_default_interactive(capsys, debug, tmp_path, mocker) -> None:
 
     lines_to_check = [
         "dotfiles.sh']",
-        "file_exclude_regex = 'exclude_regex'",
-        "command_name_ignore_regex = 'command_ignore_regex'",
+        "file_exclude_regex = '\\.git/'",
+        "command_name_ignore_regex = '^_\\d'",
         'comment_placement = "best"',
     ]
     file_contents = path_to_config.read_text()
