@@ -8,6 +8,7 @@ import pytest
 
 from halper.cli.search import NO_COMMAND_FOUND_MESSAGE
 from halper.halp import Halp
+from halper.models import Command
 
 # Saved from mankier.com for `ls -l`, with the description shortened
 MANKIER_EXPLANATION = """
@@ -125,3 +126,53 @@ def test_search_requires_input() -> None:
 
     # Then: Exit as a usage error
     assert exc_info.value.code == 2
+
+
+@pytest.mark.parametrize(
+    "arguments",
+    [
+        pytest.param(["--regex", "GIT"], id="name in another letter case"),
+        pytest.param(["--regex", "git( |_)log"], id="name pattern with a space"),
+        pytest.param(["--search-code", "git log"], id="code pattern with a space"),
+        pytest.param(["--regex", "--search-code", "GIT LOG"], id="code in another letter case"),
+    ],
+)
+def test_pattern_search_finds_indexed_command(capsys, debug, arguments) -> None:
+    """Verify a pattern search looks in the index, whatever the pattern's letter case or spaces."""
+    Command.create(name="git_log", code="git log --oneline", command_type="ALIAS")
+
+    with pytest.raises(cappa.Exit) as exc_info:
+        cappa.invoke(obj=Halp, argv=["search", *arguments])
+
+    assert exc_info.value.code == 0
+    assert re.search(r"Command: +git_log", capsys.readouterr().out)
+
+
+@pytest.mark.parametrize("option", ["--regex", "--search-code"])
+def test_invalid_pattern(capsys, populate_db, debug, option) -> None:
+    """Verify an invalid regex exits with an error that shows the pattern."""
+    with pytest.raises(cappa.Exit) as exc_info:
+        cappa.invoke(obj=Halp, argv=["search", option, "("])
+
+    assert exc_info.value.code == 1
+    assert "'('" in capsys.readouterr().err
+
+
+@pytest.mark.parametrize(
+    ("error", "reason"),
+    [
+        (httpx.ConnectError("no network"), "no network"),
+        # httpx gives some timeouts no message
+        (httpx.ReadTimeout(""), "ReadTimeout"),
+        (httpx.InvalidURL("bad address"), "bad address"),
+    ],
+)
+def test_mankier_unreachable(capsys, mocker, populate_db, debug, error, reason) -> None:
+    """Verify a failed request to mankier.com exits with an error that gives the reason."""
+    mocker.patch("halper.utils.mankier.httpx.get", side_effect=error)
+
+    with pytest.raises(cappa.Exit) as exc_info:
+        cappa.invoke(obj=Halp, argv=["search", "ls -l"])
+
+    assert exc_info.value.code == 1
+    assert reason in capsys.readouterr().err

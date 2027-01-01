@@ -24,7 +24,9 @@ def _fetch(*, url: str, params: dict[str, str] | None = None) -> httpx.Response:
     """
     try:
         response = httpx.get(url=url, params=params, timeout=15)
-    except Exception as e:
+    except (httpx.HTTPError, httpx.InvalidURL) as e:
+        # Some timeouts have no message
+        pp.error(f"Could not reach mankier.com: {str(e) or type(e).__name__}")
         raise cappa.Exit(code=1) from e
 
     if response.status_code != 200:  # noqa: PLR2004
