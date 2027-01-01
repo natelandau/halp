@@ -26,22 +26,28 @@ Remind yourself what a command does (Your own aliases and functions or TLDR page
 halp search <command>
 ```
 
-See full output of a command
+Explain a builtin command and its options
 
 ```bash
-halp search --full <command>
+halp search "ls -l"
 ```
 
-Search for commands who's code matches a regex pattern
+Search for commands whose code matches a regex pattern
 
 ```bash
-halp --search-code <regex pattern>
+halp search --search-code <regex pattern>
 ```
 
 List all your custom commands
 
 ```bash
 halp list
+```
+
+List them with their type, ID, and file
+
+```bash
+halp list --full
 ```
 
 View all commands in a particular category
@@ -118,7 +124,6 @@ Halp uses the [XDG specification](https://specifications.freedesktop.org/basedir
 
 ## Known issues
 
--   Does not associate comments with a command on the following line
 -   If your function is written with parentheses instead of curly braces, it will not be parsed. Use `func command() { some code }` instead of `func command() (some code)`
 -   Does not resolve if statements. ie `if [ -n "$BASH_VERSION" ]; then`. Consequently, if a command is wrapped in an if statement, it will still be indexed. Use `halp hide` to hide unwanted commands.
 -   Does not follow `source` or `.` directives within files
@@ -131,9 +136,9 @@ On first run, a TOML configuration file will be created for you.
 IMPORTANT: You must add at least one path to the `file_globs` list and then run `halp index`. Otherwise, no commands will be indexed.
 
 ```toml
-command_name_ignore_regex = ''              # Exclude commands who's names match this regex
+command_name_ignore_regex = ''              # Exclude commands whose names match this regex
 comment_placement         = "BEST"          # Where you place comments to describe your code. One of "BEST", "ABOVE", "INLINE"
-file_exclude_regex        = ''              # Exclude files who's paths match this regex
+file_exclude_regex        = ''              # Exclude files whose paths match this regex
 file_globs                = []              # Absolute path globs to files to parse for commands
 
 [categories] # Commands are matched against these categories

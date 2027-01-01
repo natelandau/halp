@@ -11,7 +11,7 @@ from . import errors
 from .utilities import strip_last_two_lines
 
 
-def get_mankier_table(input_text: str) -> Table:  # pragma: no cover
+def get_mankier_table(input_text: str) -> Table:
     """Display an individual command's information from mankier.com.
 
     Args:
@@ -34,7 +34,7 @@ def get_mankier_table(input_text: str) -> Table:  # pragma: no cover
     return grid
 
 
-def get_mankier_description(input_string: str) -> str:  # pragma: no cover
+def get_mankier_description(input_string: str) -> str:
     """Query mankier.com for a command's description.
 
     Args:
@@ -66,7 +66,7 @@ def get_mankier_description(input_string: str) -> str:  # pragma: no cover
     return "\n".join(converted_to_markdown.splitlines()[3:4])
 
 
-def get_mankier_explanation(input_string: str) -> str:  # pragma: no cover
+def get_mankier_explanation(input_string: str) -> str:
     """Query mankier.com for a command's explanation.
 
     Args:
@@ -78,7 +78,7 @@ def get_mankier_explanation(input_string: str) -> str:  # pragma: no cover
     Raises:
         cappa.Exit: If there is an error contacting mankier.com.
     """
-    url = "https://www.mankier.com/api/explain/"
+    url = "https://www.mankier.com/api/v3/explain/"
     params = {"q": input_string}
 
     try:

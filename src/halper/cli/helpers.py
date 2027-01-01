@@ -81,6 +81,6 @@ def initialize_subcommand(
     if require_db_content and not db_tables_have_data([Command]):
         pp.warning("No indexed commands found in database.")
         pp.info(
-            "Make sure your configuration file is up to date and run `halp --index` to index your commands."
+            "Make sure your configuration file is up to date and run `halp index` to index your commands."
         )
         raise cappa.Exit(code=1)
