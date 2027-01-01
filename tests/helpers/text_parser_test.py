@@ -5,9 +5,8 @@ from textwrap import dedent
 
 import pytest
 
-from halper.constants import CommandType
-from halper.utils import settings
-from halper.utils.text_parsers import parse_alias, parse_export, parse_file, parse_function
+from halper.constants import CommandType, CommentPlacement
+from halper.utils.text_parsers import alias_parser, export_parser, file_parser, function_parser
 
 SAMPLE_FILE = """
 
@@ -137,13 +136,10 @@ Lorem ipsum dolor sit amet, consectetur adipisicing elit, sed do eiusmod tempor 
     ],
 )
 @pytest.mark.no_db
-def test_parse_alias(comment_placement, input, return_value, mock_config) -> None:
+def test_parse_alias(comment_placement, input, return_value) -> None:
     """Verify that alias parsing handles different comment placements correctly."""
-    # Given: Configure comment placement setting
-    settings.update(mock_config(comment_placement=comment_placement))
-
     # When: Parse the alias definition
-    result = parse_alias.parse(input)
+    result = alias_parser(CommentPlacement(comment_placement)).parse(input)
 
     # Then: Verify parsed output matches expected structure
     assert result == return_value
@@ -269,13 +265,10 @@ def test_parse_alias(comment_placement, input, return_value, mock_config) -> Non
     ],
 )
 @pytest.mark.no_db
-def test_parse_export(comment_placement, input, return_value, mock_config) -> None:
+def test_parse_export(comment_placement, input, return_value) -> None:
     """Verify that export statements are parsed according to configured comment placement rules."""
-    # Given: Configure how comments should be extracted from export statements
-    settings.update(mock_config(comment_placement=comment_placement))
-
     # When: Parse an export statement with comments in various positions
-    result = parse_export.parse(input)
+    result = export_parser(CommentPlacement(comment_placement)).parse(input)
 
     # Then: Ensure the parser extracts the correct name, value and description based on comment placement
     assert result == return_value
@@ -395,13 +388,10 @@ def test_parse_export(comment_placement, input, return_value, mock_config) -> No
     ],
 )
 @pytest.mark.no_db
-def test_parse_function(comment_placement, input, return_value, mock_config) -> None:
+def test_parse_function(comment_placement, input, return_value) -> None:
     """Verify that function parsing extracts descriptions from comments based on configured placement."""
-    # Given: Configure parser to use specific comment placement strategy
-    settings.update(mock_config(comment_placement=comment_placement))
-
     # When: Parse a function definition with comments in various locations
-    result = parse_function.parse(input)
+    result = function_parser(CommentPlacement(comment_placement)).parse(input)
 
     # Then: Verify parser extracts correct description based on comment placement
     assert result == return_value
@@ -409,7 +399,7 @@ def test_parse_function(comment_placement, input, return_value, mock_config) -> 
 
 @pytest.mark.no_db
 def test_parse_comments_in_functions() -> None:
-    """Verify that parse_file correctly extracts function descriptions from different comment styles and placements."""
+    """Verify that file_parser correctly extracts function descriptions from different comment styles and placements."""
     # Given: Shell functions with various comment styles and placements
     text = dedent("""
         no_comment() {echo "Hello World"; }
@@ -440,7 +430,7 @@ def test_parse_comments_in_functions() -> None:
         """)
 
     # When: Parse the text containing multiple function definitions
-    result = parse_file.many().parse(text)
+    result = file_parser(CommentPlacement.BEST).many().parse(text)
 
     # Then: Verify each function is parsed with correct description based on comment style
     # Function with no comments should have no description
@@ -481,13 +471,10 @@ def test_parse_comments_in_functions() -> None:
 
 
 @pytest.mark.no_db
-def test_parse_file(mock_config) -> None:
-    """Verify that parse_file correctly extracts and categorizes shell commands with their descriptions."""
-    # Given: A shell script containing mixed command types and comment styles
-    settings.update(mock_config(comment_placement="best"))
-
-    # When: Parse the entire script content
-    result = parse_file.many().parse(SAMPLE_FILE)
+def test_parse_file() -> None:
+    """Verify that file_parser correctly extracts and categorizes shell commands with their descriptions."""
+    # When: Parse a shell script containing mixed command types and comment styles
+    result = file_parser(CommentPlacement.BEST).many().parse(SAMPLE_FILE)
 
     # Then: Verify commands are correctly categorized by type
     aliases = [i for i in result if i["command_type"] == CommandType.ALIAS]

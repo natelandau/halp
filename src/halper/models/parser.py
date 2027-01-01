@@ -8,7 +8,7 @@ from parsy import ParseError
 
 from halper.constants import UNCATEGORIZED_NAME
 from halper.utils import settings
-from halper.utils.text_parsers import parse_file
+from halper.utils.text_parsers import file_parser
 
 from .category import Category
 from .file import File
@@ -105,7 +105,7 @@ class Parser:
 
         # Parse the file
         try:
-            results = parse_file.many().parse(self.path.read_text())
+            results = file_parser(settings.comment_placement).many().parse(self.path.read_text())
         except ParseError as e:
             pp.trace(f"No commands found in file {self.path}: {e}")
             return categorized_commands

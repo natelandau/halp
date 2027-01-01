@@ -8,8 +8,6 @@ from parsy import Parser, generate, regex, string
 
 from halper.constants import CommandType, CommentPlacement
 
-from .config import settings
-
 # Define shared grammar elements for parsing.
 WS = regex(r"[ \t]+").desc("whitespace")
 NEWLINE = regex(r"[\n\r]+").desc("newline")
@@ -21,154 +19,170 @@ STANDALONE_COMMENT = (
 )
 
 
-@generate
-def parse_alias() -> Generator[Parser, Any, dict[str, str | None]]:
-    """Parse a string to extract an alias definition.
+def alias_parser(comment_placement: CommentPlacement) -> Parser:
+    """Build a parser that extracts an alias definition.
 
-    The function looks for a line starting with 'alias', followed by the alias name, an equal sign, and the alias value. It supports optional single or double quotes around the alias value andoptionally parses a comment at the end of the line. The function returns a dictionary with the alias name, value, and comment (if any).
+    Match `alias NAME=VALUE`, with optional quotes around the value.
 
-    When CommentPlacement.BEST, we will favor inline comments over above comments.
-
-    Returns:
-        dict[str, str]: A dictionary containing 'name', 'code', and 'description' keys with corresponding
-                        values extracted from the alias definition.
-    """
-    # Grammar
-    alias_identifier = WS.optional() >> regex(r"alias", flags=re.IGNORECASE) << WS
-    alias_name = regex(r"[^=\s\\\$`]+") << string("=")
-
-    # Parse
-    above_comment = None
-    if settings.comment_placement in {CommentPlacement.BEST, CommentPlacement.ABOVE}:
-        above_comment = yield STANDALONE_COMMENT.optional()
-    else:
-        yield STANDALONE_COMMENT.optional()
-
-    yield NEWLINE.optional()
-
-    yield alias_identifier
-    name = yield alias_name
-
-    quotation = None
-    quotation = yield QUOTE.optional()
-
-    if quotation == "'":
-        value = yield regex(r"[^']+") << string("'")
-    elif quotation == '"':
-        value = yield regex(r'[^"]+') << string('"')
-    elif quotation is None:
-        value = yield regex(r"[^\s\n]+")
-
-    inline_comment = None
-    if settings.comment_placement in {CommentPlacement.INLINE, CommentPlacement.BEST}:
-        inline_comment = yield COMMENT_ON_LINE.optional()
-    else:
-        yield COMMENT_ON_LINE.optional()
-
-    yield NEWLINE.optional()
-
-    return {"name": name, "code": value, "description": inline_comment or above_comment}
-
-
-@generate
-def parse_export() -> Generator[Parser, Any, dict[str, str | None]]:
-    """Parse a string to extract an export definition.
-
-    Identifies an export statement, which starts with 'export', followed by a variable name, an equal
-    sign, and the variable value. Handles optional single or double quotes around the variable value
-    and an optional comment. Returns a dictionary with the export name, value, and comment.
-
-    When CommentPlacement.BEST, we will favor inline comments over above comments.
+    Args:
+        comment_placement: Where to look for the comment that describes the command. BEST looks
+            in both places and favors the inline comment.
 
     Returns:
-        dict[str, str]: A dictionary containing 'name', 'code', and 'description' keys with values
-                        extracted from the export definition.
+        Parser: Gives a dictionary with 'name', 'code', and 'description' keys.
     """
-    # Grammar
-    export_identifier = WS.optional() >> regex(r"export", flags=re.IGNORECASE) << WS
-    export_name = regex(r"[^=\s\"'\$\\`]+") << string("=")
 
-    # Parse
-    yield NEWLINE.optional()
+    @generate
+    def parse_alias() -> Generator[Parser, Any, dict[str, str | None]]:
+        # Grammar
+        alias_identifier = WS.optional() >> regex(r"alias", flags=re.IGNORECASE) << WS
+        alias_name = regex(r"[^=\s\\\$`]+") << string("=")
 
-    above_comment = None
-    if settings.comment_placement in {CommentPlacement.BEST, CommentPlacement.ABOVE}:
-        above_comment = yield STANDALONE_COMMENT.optional()
-    else:
-        yield STANDALONE_COMMENT.optional()
+        # Parse
+        above_comment = None
+        if comment_placement in {CommentPlacement.BEST, CommentPlacement.ABOVE}:
+            above_comment = yield STANDALONE_COMMENT.optional()
+        else:
+            yield STANDALONE_COMMENT.optional()
 
-    yield NEWLINE.optional()
+        yield NEWLINE.optional()
 
-    yield export_identifier
-    name = yield export_name
+        yield alias_identifier
+        name = yield alias_name
 
-    quotation = None
-    quotation = yield QUOTE.optional()
-    if quotation == "'":
-        value = yield regex(r"[^']+") << string("'")
-    elif quotation == '"':
-        value = yield regex(r'[^"]+') << string('"')
-    else:
-        value = yield regex(r"[^\s\n]+")
+        quotation = None
+        quotation = yield QUOTE.optional()
 
-    inline_comment = None
-    if settings.comment_placement in {CommentPlacement.INLINE, CommentPlacement.BEST}:
-        inline_comment = yield COMMENT_ON_LINE.optional()
-    else:
-        yield COMMENT_ON_LINE.optional()
+        if quotation == "'":
+            value = yield regex(r"[^']+") << string("'")
+        elif quotation == '"':
+            value = yield regex(r'[^"]+') << string('"')
+        elif quotation is None:
+            value = yield regex(r"[^\s\n]+")
 
-    yield NEWLINE.optional()
+        inline_comment = None
+        if comment_placement in {CommentPlacement.INLINE, CommentPlacement.BEST}:
+            inline_comment = yield COMMENT_ON_LINE.optional()
+        else:
+            yield COMMENT_ON_LINE.optional()
 
-    return {"name": name, "code": value, "description": inline_comment or above_comment}
+        yield NEWLINE.optional()
+
+        return {"name": name, "code": value, "description": inline_comment or above_comment}
+
+    return parse_alias
 
 
-@generate
-def parse_function() -> Generator[Parser, Any, dict[str, str | None]]:
-    """Parse a string to extract a function definition.
+def export_parser(comment_placement: CommentPlacement) -> Parser:
+    """Build a parser that extracts an export definition.
 
-    Looks for a function definition starting with an optional 'function' keyword, followed by the
-    function name, arguments, and the function body enclosed in braces. Returns a dictionary
-    containing the function's name, arguments, and body.
+    Match `export NAME=VALUE`, with optional quotes around the value.
+
+    Args:
+        comment_placement: Where to look for the comment that describes the command. BEST looks
+            in both places and favors the inline comment.
 
     Returns:
-        dict[str, str]: A dictionary with 'name', 'args', 'code', and 'description' keys, representing the function's name, arguments, body, and comment respectively.
+        Parser: Gives a dictionary with 'name', 'code', and 'description' keys.
     """
-    # Grammar
-    func_identifier = WS.optional() >> regex(r"func(tion)?", flags=re.IGNORECASE).optional() << WS
-    func_name = WS.optional() >> regex(r"[\w-]+") << string("(")
-    func_args = regex(r"[^)]*") << string(")")
-    func_start = string("{")
-    func_body = regex(r".*?(?=[\s\n]\})", flags=re.DOTALL)
-    func_end = regex(r"[\s]\}")
 
-    # Parse
-    above_comment = None
-    if settings.comment_placement in {CommentPlacement.BEST, CommentPlacement.ABOVE}:
-        above_comment = yield STANDALONE_COMMENT.optional()
-    else:
-        yield STANDALONE_COMMENT.optional()
+    @generate
+    def parse_export() -> Generator[Parser, Any, dict[str, str | None]]:
+        # Grammar
+        export_identifier = WS.optional() >> regex(r"export", flags=re.IGNORECASE) << WS
+        export_name = regex(r"[^=\s\"'\$\\`]+") << string("=")
 
-    yield NEWLINE.optional()
+        # Parse
+        yield NEWLINE.optional()
 
-    yield func_identifier.optional()
-    name = yield func_name
-    args = yield func_args
-    yield regex(r"[\s]+").optional()
-    yield func_start
-    body = yield func_body
+        above_comment = None
+        if comment_placement in {CommentPlacement.BEST, CommentPlacement.ABOVE}:
+            above_comment = yield STANDALONE_COMMENT.optional()
+        else:
+            yield STANDALONE_COMMENT.optional()
 
-    inline_comment = None
-    if settings.comment_placement in {CommentPlacement.INLINE, CommentPlacement.BEST}:
-        inline_comment = parse_function_body_comment.parse(body)
+        yield NEWLINE.optional()
 
-    yield func_end
+        yield export_identifier
+        name = yield export_name
 
-    return {
-        "name": name,
-        "args": args,
-        "code": body,
-        "description": inline_comment or above_comment,
-    }
+        quotation = None
+        quotation = yield QUOTE.optional()
+        if quotation == "'":
+            value = yield regex(r"[^']+") << string("'")
+        elif quotation == '"':
+            value = yield regex(r'[^"]+') << string('"')
+        else:
+            value = yield regex(r"[^\s\n]+")
+
+        inline_comment = None
+        if comment_placement in {CommentPlacement.INLINE, CommentPlacement.BEST}:
+            inline_comment = yield COMMENT_ON_LINE.optional()
+        else:
+            yield COMMENT_ON_LINE.optional()
+
+        yield NEWLINE.optional()
+
+        return {"name": name, "code": value, "description": inline_comment or above_comment}
+
+    return parse_export
+
+
+def function_parser(comment_placement: CommentPlacement) -> Parser:
+    """Build a parser that extracts a function definition.
+
+    Match an optional `function` keyword, the name, the arguments, and the body in braces.
+
+    Args:
+        comment_placement: Where to look for the comment that describes the command. BEST looks
+            in both places and favors the inline comment.
+
+    Returns:
+        Parser: Gives a dictionary with 'name', 'args', 'code', and 'description' keys.
+    """
+
+    @generate
+    def parse_function() -> Generator[Parser, Any, dict[str, str | None]]:
+        # Grammar
+        func_identifier = (
+            WS.optional() >> regex(r"func(tion)?", flags=re.IGNORECASE).optional() << WS
+        )
+        func_name = WS.optional() >> regex(r"[\w-]+") << string("(")
+        func_args = regex(r"[^)]*") << string(")")
+        func_start = string("{")
+        func_body = regex(r".*?(?=[\s\n]\})", flags=re.DOTALL)
+        func_end = regex(r"[\s]\}")
+
+        # Parse
+        above_comment = None
+        if comment_placement in {CommentPlacement.BEST, CommentPlacement.ABOVE}:
+            above_comment = yield STANDALONE_COMMENT.optional()
+        else:
+            yield STANDALONE_COMMENT.optional()
+
+        yield NEWLINE.optional()
+
+        yield func_identifier.optional()
+        name = yield func_name
+        args = yield func_args
+        yield regex(r"[\s]+").optional()
+        yield func_start
+        body = yield func_body
+
+        inline_comment = None
+        if comment_placement in {CommentPlacement.INLINE, CommentPlacement.BEST}:
+            inline_comment = parse_function_body_comment.parse(body)
+
+        yield func_end
+
+        return {
+            "name": name,
+            "args": args,
+            "code": body,
+            "description": inline_comment or above_comment,
+        }
+
+    return parse_function
 
 
 @generate
@@ -204,53 +218,62 @@ def parse_function_body_comment() -> Generator[Parser, Any, str | None]:
     return comment
 
 
-@generate
-def parse_file() -> Generator[Parser, Any, dict[str, str | CommandType]]:
-    """Parse a string to extract aliases, exports, and functions.
+def file_parser(comment_placement: CommentPlacement) -> Parser:
+    """Build a parser that extracts the next alias, export, or function in a file.
 
-    Analyzes a given string to identify and extract shell script components, including aliases,
-    exports, and functions.
+    Skip every line that does not start a command. Apply `.many()` to read a whole file.
+
+    Args:
+        comment_placement: Where to look for the comment that describes the command. BEST looks
+            in both places and favors the inline comment.
 
     Returns:
-        dict[str, str | CommandType]: A dictionary containing the parsed command details.
-
-    Raises:
-        ValueError: If the parser results are None.
+        Parser: Gives the command's dictionary, with a 'command_type' key added.
     """
-    # Grammar
+    alias = alias_parser(comment_placement)
+    export = export_parser(comment_placement)
+    function = function_parser(comment_placement)
 
-    # Match any line that does not start with 'alias', 'export', or 'function' and does not contain a function definition
-    not_alias = regex(r"(?!([ \t]*#.*?[\n\r])?[ \t]*alias)", flags=re.IGNORECASE).desc("not_alias")
-    not_export = regex(r"(?!([ \t]*#.*?[\n\r])?[ \t]*export [\w-]+=)", flags=re.IGNORECASE).desc(
-        "not_export"
-    )
-    not_function = regex(
-        r"(?!([ \t]*#.*?[\n\r])?[ \t]*(func(tion)? )?[\w-]+\(\))", flags=re.IGNORECASE
-    ).desc("not_function")
-    non_matching_line = (
-        WS.optional() >> (not_alias + not_export + not_function) << regex(r".*") << NEWLINE
-    ).desc("non_matching_line")
+    @generate
+    def parse_file() -> Generator[Parser, Any, dict[str, str | CommandType]]:
+        # Grammar
 
-    # Parse
-    yield non_matching_line.many().optional()
-    yield NEWLINE.optional()
+        # Match any line that does not start with 'alias', 'export', or 'function' and does not contain a function definition
+        not_alias = regex(r"(?!([ \t]*#.*?[\n\r])?[ \t]*alias)", flags=re.IGNORECASE).desc(
+            "not_alias"
+        )
+        not_export = regex(
+            r"(?!([ \t]*#.*?[\n\r])?[ \t]*export [\w-]+=)", flags=re.IGNORECASE
+        ).desc("not_export")
+        not_function = regex(
+            r"(?!([ \t]*#.*?[\n\r])?[ \t]*(func(tion)? )?[\w-]+\(\))", flags=re.IGNORECASE
+        ).desc("not_function")
+        non_matching_line = (
+            WS.optional() >> (not_alias + not_export + not_function) << regex(r".*") << NEWLINE
+        ).desc("non_matching_line")
 
-    # Find matching commands
-    parser_results: tuple[CommandType, dict[str, str | CommandType]] | None = (
-        yield parse_alias.tag(CommandType.ALIAS)
-        | parse_export.tag(CommandType.EXPORT)
-        | parse_function.tag(CommandType.FUNCTION)
-    )
+        # Parse
+        yield non_matching_line.many().optional()
+        yield NEWLINE.optional()
 
-    # Add the tag to the result dictionary
-    if parser_results is None:
-        msg = "Parser results should not be None"
-        raise ValueError(msg)
+        # Find matching commands
+        parser_results: tuple[CommandType, dict[str, str | CommandType]] | None = (
+            yield alias.tag(CommandType.ALIAS)
+            | export.tag(CommandType.EXPORT)
+            | function.tag(CommandType.FUNCTION)
+        )
 
-    result: dict[str, str | CommandType] = parser_results[1]
-    result["command_type"] = parser_results[0]
+        # Add the tag to the result dictionary
+        if parser_results is None:
+            msg = "Parser results should not be None"
+            raise ValueError(msg)
 
-    yield non_matching_line.many().optional()
-    yield NEWLINE.optional()
+        result: dict[str, str | CommandType] = parser_results[1]
+        result["command_type"] = parser_results[0]
 
-    return result
+        yield non_matching_line.many().optional()
+        yield NEWLINE.optional()
+
+        return result
+
+    return parse_file
