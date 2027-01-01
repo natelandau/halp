@@ -176,7 +176,6 @@ def mock_db(request) -> SqliteDatabase | None:
     Create a temporary SQLite database in memory that automatically resets between test runs. This fixture provides a clean, isolated database environment for each test to prevent test pollution and avoid modifying the production database.
 
     The database is configured with:
-    - SQLite regexp function enabled for pattern matching
     - Core models pre-bound but with foreign key and backref binding disabled
     - Automatic table creation for all required models
     - Full cleanup after each test
@@ -221,7 +220,7 @@ def mock_db(request) -> SqliteDatabase | None:
             HalpInfo,
         ]
 
-        db = SqliteDatabase(":memory:", regexp_function=True)
+        db = SqliteDatabase(":memory:")
         # Give the models back to the shared connection, so no_db tests never reach this database
         with db.bind_ctx(models, bind_refs=False, bind_backrefs=False):
             db.connect()

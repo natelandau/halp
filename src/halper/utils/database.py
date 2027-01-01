@@ -24,7 +24,7 @@ class HalpInfo(BaseModel):
 def init_database(*, current_version: str, db_path: Path) -> None:
     """Initialize and configure the SQLite database for storing command data.
 
-    Create database tables for storing commands, categories, files and version info. Register a case-sensitive regex function for searches.
+    Create database tables for storing commands, categories, files and version info.
 
     Store the current application version in the database so it can be used to check for database compatibility and migrations.
 
@@ -46,7 +46,7 @@ def init_database(*, current_version: str, db_path: Path) -> None:
         msg = f"Write permission is not available on {db_path.parent}"
         raise AppDirectoryError(msg)
 
-    database_proxy.initialize(SqliteDatabase(database=str(db_path), regexp_function=True))
+    database_proxy.initialize(SqliteDatabase(database=str(db_path)))
     database_proxy.create_tables([Category, Command, CommandCategory, File, HalpInfo])
 
     try:

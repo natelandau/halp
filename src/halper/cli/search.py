@@ -1,13 +1,15 @@
 """Search subcommand."""
 
 import contextlib
+import re
 import sys
 
 import cappa
 import sh
 from nclutils import pp
-from peewee import PeeweeException, fn
+from peewee import PeeweeException
 
+from halper.config import find_regex_error
 from halper.halp import Halp, SearchCommand
 from halper.models import Command
 from halper.utils import (
@@ -23,6 +25,46 @@ from .helpers import initialize_subcommand
 NO_COMMAND_FOUND_MESSAGE = "No command found matching: {search_string}"
 
 
+def _find_commands(cmd: SearchCommand) -> list[Command]:
+    """Find the indexed commands that match a search.
+
+    Args:
+        cmd (SearchCommand): The arguments of the search subcommand.
+
+    Returns:
+        list[Command]: The matching commands.
+
+    Raises:
+        cappa.Exit: Exit with code 1 if the pattern is not a valid regex or the database cannot be
+            read.
+    """
+    is_pattern = cmd.regex or cmd.search_code
+    if is_pattern and (error := find_regex_error(cmd.input_string)):
+        pp.error(f"Invalid regex '{cmd.input_string}': {error}")
+        raise cappa.Exit(code=1)
+
+    query = Command.select().where(Command.hidden == cmd.show_hidden)
+    if not is_pattern:
+        query = query.where(Command.name == cmd.input_string)
+
+    try:
+        commands = list(query)
+    except PeeweeException as e:
+        pp.error(f"Error accessing the database: {e}")
+        raise cappa.Exit(code=1) from e
+
+    if not is_pattern:
+        return commands
+
+    # Match here because SQLite's regex function cannot ignore letter case
+    pattern = re.compile(pattern=cmd.input_string, flags=re.IGNORECASE if cmd.regex else 0)
+    return [
+        command
+        for command in commands
+        if pattern.search(command.code if cmd.search_code else command.name)
+    ]
+
+
 def search_command(halp: Halp, cmd: SearchCommand) -> None:
     """Show the details of the commands that match a search.
 
@@ -35,12 +77,13 @@ def search_command(halp: Halp, cmd: SearchCommand) -> None:
 
     Raises:
         cappa.Exit: Exit with code 0 if something was found, or with code 1 if the settings cannot
-            load, no commands are indexed, nothing matches, or a request fails.
+            load, no commands are indexed, the regex is invalid, nothing matches, or a request
+            fails.
     """
     initialize_subcommand(halp=halp, subcommand=cmd, require_db_content=True)
 
     # The index and the tldr pages hold only command names, so ask mankier.com about options
-    if " " in cmd.input_string:
+    if " " in cmd.input_string and not (cmd.regex or cmd.search_code):
         try:
             description = get_mankier_description(cmd.input_string)
             explanation = get_mankier_explanation(cmd.input_string)
@@ -53,17 +96,7 @@ def search_command(halp: Halp, cmd: SearchCommand) -> None:
         except errors.MankierCommandNotFoundError:
             cmd.input_string = cmd.input_string.split(" ")[0]
 
-    if cmd.regex or cmd.search_code:
-        search_field = Command.code if cmd.search_code else Command.name
-        is_match = fn.REGEXP(cmd.input_string, search_field)
-    else:
-        is_match = Command.name == cmd.input_string
-
-    try:
-        db_commands = Command.select().where(is_match, Command.hidden == cmd.show_hidden)
-    except PeeweeException as e:
-        pp.error(f"Error accessing the database: {e}")
-        raise cappa.Exit(code=1) from e
+    commands = _find_commands(cmd)
 
     found_in_tldr = False
     if tldr := get_tldr_command():  # pragma: no cover
@@ -71,9 +104,9 @@ def search_command(halp: Halp, cmd: SearchCommand) -> None:
             tldr(cmd.input_string)
             found_in_tldr = True
 
-    if db_commands:
+    if commands:
         command_detail_view(
-            commands=list(db_commands), input_string=cmd.input_string, found_in_tldr=found_in_tldr
+            commands=commands, input_string=cmd.input_string, found_in_tldr=found_in_tldr
         )
         raise cappa.Exit(code=0)
 
