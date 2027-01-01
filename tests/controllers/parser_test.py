@@ -173,3 +173,40 @@ def test_parser_parse(make_config, fixture_file, file_content, expected):
         assert result[0].name == expected[0]["name"]
         assert result[0].file == File.get(1)
         assert result[0].command_type == expected[0]["command_type"]
+
+
+@pytest.mark.parametrize(
+    ("file_content", "expected"),
+    [
+        pytest.param(
+            "alias a='1'\naliases_dir=~/x\nalias b='2'\n",
+            [("a", None), ("b", None)],
+            id="variable that starts with a keyword",
+        ),
+        pytest.param(
+            "alias a='1'\n# suffix\nalias -s txt=vim\nalias b='2'\n",
+            [("a", None), ("b", None)],
+            id="comment of an unreadable line is not given to the next command",
+        ),
+        pytest.param(
+            "alias -s txt=vim\n# second\nalias b='2'\n",
+            [("b", "second")],
+            id="command after an unreadable line keeps its own comment",
+        ),
+        pytest.param(
+            "in_subshell() (\n  echo hi\n)\nexport E='1'\n",
+            [("E", None)],
+            id="function in parentheses",
+        ),
+        pytest.param("alias a='1'\necho hi", [("a", None)], id="no newline after the last line"),
+        pytest.param("alias a='1'\n  ", [("a", None)], id="only spaces on the last line"),
+        pytest.param("alias a='1'\nalias", [("a", None)], id="unreadable last line"),
+    ],
+)
+def test_parser_parse_unreadable_line(make_config, fixture_file, file_content, expected) -> None:
+    """Verify a line that cannot be read does not hide the other commands in its file."""
+    parser = Parser(path=fixture_file(file_content), config=make_config())
+
+    commands = parser.parse()
+
+    assert [(command.name, command.description) for command in commands] == expected

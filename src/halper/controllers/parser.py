@@ -6,11 +6,10 @@ from dataclasses import asdict
 from pathlib import Path
 
 from nclutils import pp
-from parsy import ParseError
 
 from halper.config import Config
 from halper.constants import UNCATEGORIZED_NAME
-from halper.models import CategorizedCommand, Category, File, ParsedCommand
+from halper.models import CategorizedCommand, Category, File, ParsedCommand, ParsedFile
 from halper.utils.text_parsers import file_parser
 
 
@@ -112,21 +111,21 @@ class Parser:
     def parse(self) -> list[CategorizedCommand]:
         """Extract and categorize the commands in the file, without storing them.
 
-        Leave out commands that match the ignore regex from the configuration. Give no commands for a file that cannot be parsed.
+        Leave out commands that match the ignore regex from the configuration. Skip lines that cannot be read.
 
         Returns:
             list[CategorizedCommand]: The commands to store, with their categories and file.
         """
         command_name_ignore_regex = self.config.command_name_ignore_regex
 
-        try:
-            commands = file_parser(self.config.comment_placement).many().parse(self._read_text())
-        except ParseError as e:
-            pp.trace(f"No commands found in file {self.path}: {e}")
-            return []
+        parsed_file: ParsedFile = file_parser(self.config.comment_placement).parse(
+            self._read_text()
+        )
+        for line in parsed_file.unreadable_lines:
+            pp.trace(f"Skipped a line in {self.path} that is not a readable command: {line}")
 
         categorized_commands: list[CategorizedCommand] = []
-        for command in commands:
+        for command in parsed_file.commands:
             if command_name_ignore_regex and re.search(
                 pattern=command_name_ignore_regex, string=command.name, flags=self.regex_flags
             ):

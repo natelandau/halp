@@ -19,6 +19,14 @@ class ParsedCommand:
 
 
 @dataclass(frozen=True)
+class ParsedFile:
+    """Hold the commands in one file, and the lines that look like a command but are not readable."""
+
+    commands: tuple[ParsedCommand, ...]
+    unreadable_lines: tuple[str, ...]
+
+
+@dataclass(frozen=True)
 class CategorizedCommand(ParsedCommand):
     """Add the database records that a parsed command links to."""
 

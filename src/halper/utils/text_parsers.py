@@ -7,11 +7,10 @@ from typing import Any
 from parsy import Parser, generate, regex, string
 
 from halper.constants import CommandType, CommentPlacement
-from halper.models import ParsedCommand
+from halper.models import ParsedCommand, ParsedFile
 
 WS = regex(r"[ \t]+").desc("whitespace")
 NEWLINE = regex(r"[\n\r]+").desc("newline")
-EOL = WS.optional() >> NEWLINE
 QUOTE = regex(r"['\"]")
 COMMENT_ON_LINE = WS.optional() >> string("#") >> WS.optional() >> regex(r"[^\n\r]*")
 STANDALONE_COMMENT = NEWLINE.many() >> COMMENT_ON_LINE
@@ -205,47 +204,42 @@ def parse_function_body_comment() -> Generator[Parser, Any, str | None]:
 
 
 def file_parser(comment_placement: CommentPlacement) -> Parser:
-    """Build a parser that extracts the next alias, export, or function in a file.
+    """Build a parser that extracts every alias, export, and function in a file.
 
-    Skip every line that does not start a command. Apply `.many()` to read a whole file.
+    Skip only the line itself when a line looks like a command but cannot be read, so the other
+    commands in the file are still found.
 
     Args:
         comment_placement: Where to look for the comment that describes the command. BEST looks
             in both places and favors the inline comment.
 
     Returns:
-        Parser: Gives a `ParsedCommand`.
+        Parser: Gives a `ParsedFile`.
     """
-    alias = alias_parser(comment_placement)
-    export = export_parser(comment_placement)
-    function = function_parser(comment_placement)
+    command = (
+        alias_parser(comment_placement)
+        | export_parser(comment_placement)
+        | function_parser(comment_placement)
+    )
 
-    @generate
-    def parse_file() -> Generator[Parser, Any, ParsedCommand]:
-        # Grammar
+    not_alias = regex(exp=r"(?!([ \t]*#.*?[\n\r])?[ \t]*alias)", flags=re.IGNORECASE)
+    not_export = regex(exp=r"(?!([ \t]*#.*?[\n\r])?[ \t]*export [\w-]+=)", flags=re.IGNORECASE)
+    not_function = regex(
+        exp=r"(?!([ \t]*#.*?[\n\r])?[ \t]*(func(tion)? )?[\w-]+\(\))", flags=re.IGNORECASE
+    )
+    # Never match an empty string, which would repeat forever at the end of the file
+    line = regex(r"[^\n\r]*[\n\r]+|[^\n\r]+")
+    other_line = not_alias >> not_export >> not_function >> line.result(None)
 
-        not_alias = regex(exp=r"(?!([ \t]*#.*?[\n\r])?[ \t]*alias)", flags=re.IGNORECASE).desc(
-            "not_alias"
-        )
-        not_export = regex(
-            exp=r"(?!([ \t]*#.*?[\n\r])?[ \t]*export [\w-]+=)", flags=re.IGNORECASE
-        ).desc("not_export")
-        not_function = regex(
-            exp=r"(?!([ \t]*#.*?[\n\r])?[ \t]*(func(tion)? )?[\w-]+\(\))", flags=re.IGNORECASE
-        ).desc("not_function")
-        non_matching_line = (
-            WS.optional() >> (not_alias + not_export + not_function) << regex(r".*") << NEWLINE
-        ).desc("non_matching_line")
+    # The order matters: a line is unreadable only after every command parser rejects it
+    return (other_line | command | line).many().map(_collect_file_contents)
 
-        # Parse
-        yield non_matching_line.many().optional()
-        yield NEWLINE.optional()
 
-        command: ParsedCommand = yield alias | export | function
-
-        yield non_matching_line.many().optional()
-        yield NEWLINE.optional()
-
-        return command
-
-    return parse_file
+def _collect_file_contents(contents: list[ParsedCommand | str | None]) -> ParsedFile:
+    """Separate the commands in a file from the lines that could not be read as one."""
+    lines = (item.strip() for item in contents if isinstance(item, str))
+    return ParsedFile(
+        commands=tuple(item for item in contents if isinstance(item, ParsedCommand)),
+        # The comment above an unreadable line is skipped with it, but is not a problem itself
+        unreadable_lines=tuple(line for line in lines if not line.startswith("#")),
+    )

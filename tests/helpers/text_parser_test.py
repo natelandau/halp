@@ -570,7 +570,7 @@ def test_parse_comments_in_functions() -> None:
         """)
 
     # When: Parse the text containing multiple function definitions
-    result = file_parser(CommentPlacement.BEST).many().parse(text)
+    result = file_parser(CommentPlacement.BEST).parse(text).commands
 
     # Then: Verify each function is parsed with correct description based on comment style
     # Function with no comments should have no description
@@ -610,7 +610,7 @@ def test_parse_comments_in_functions() -> None:
 def test_parse_file() -> None:
     """Verify that file_parser correctly extracts and categorizes shell commands with their descriptions."""
     # When: Parse a shell script containing mixed command types and comment styles
-    result = file_parser(CommentPlacement.BEST).many().parse(SAMPLE_FILE)
+    result = list(file_parser(CommentPlacement.BEST).parse(SAMPLE_FILE).commands)
 
     # Then: Verify commands are correctly categorized by type
     aliases = [i for i in result if i.command_type == CommandType.ALIAS]
