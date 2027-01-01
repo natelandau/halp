@@ -12,10 +12,11 @@ from halper.halp import Halp, SearchCommand
 from halper.models import Command
 from halper.utils import (
     errors,
-    get_mankier_table,
+    get_mankier_description,
+    get_mankier_explanation,
     get_tldr_command,
 )
-from halper.views import command_detail_view
+from halper.views import command_detail_view, mankier_table_view
 
 from .helpers import initialize_subcommand
 
@@ -31,7 +32,13 @@ def search_command(halp: Halp, cmd: SearchCommand) -> None:
     # The database of commands and tldr pages only contains commands without arguments. We check the online help database from mankier for commands with arguments to print contextually relevant information.
     if " " in cmd.input_string:
         try:
-            pp.console().print(get_mankier_table(cmd.input_string))
+            description = get_mankier_description(cmd.input_string)
+            explanation = get_mankier_explanation(cmd.input_string)
+            pp.console().print(
+                mankier_table_view(
+                    cmd.input_string, description=description, explanation=explanation
+                )
+            )
             raise cappa.Exit(code=0)
         except errors.MankierCommandNotFoundError:
             (cmd.input_string) = cmd.input_string.split(" ")[0]

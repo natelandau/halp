@@ -2,12 +2,11 @@
 
 import cappa
 from nclutils import pp
-from rich.table import Table
 
 from halper.controllers import fetch_categories, fetch_commands_from_category
 from halper.halp import Halp, ListCommand
 from halper.models import Command
-from halper.views import column_view, command_table_view
+from halper.views import category_count_view, column_view, command_table_view
 
 from .helpers import initialize_subcommand
 
@@ -39,15 +38,13 @@ def list_command(halp: Halp, cmd: ListCommand) -> None:
 
         if cmd.list_categories:
             pp.console().print("")
-            table = Table.grid(expand=False, padding=(0, 5))
-            table.add_column()
-            table.add_column()
-            table.add_row("Category", "# Commands", style="bold underline")
-            for category in categories:
-                commands = fetch_commands_from_category(category, show_hidden=cmd.show_hidden)
-                count = len(commands)
-                table.add_row(category.name, f"{count}")
-            pp.console().print(table)
+            command_counts = {
+                category.name: len(
+                    fetch_commands_from_category(category, show_hidden=cmd.show_hidden)
+                )
+                for category in categories
+            }
+            pp.console().print(category_count_view(command_counts))
             raise cappa.Exit(code=0)
 
         for category in categories:

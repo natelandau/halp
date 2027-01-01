@@ -8,6 +8,8 @@ from halper.constants import CommandType
 from halper.models import Command
 from halper.utils import pluralize
 
+from .commands import code_syntax
+
 
 def column_view(strings: list[str], name: str) -> Columns:
     """Create a formatted column view for displaying strings in a terminal.
@@ -85,7 +87,7 @@ def command_table_view(
         description = (
             c.escaped_desc
             if c.description
-            else c.code_syntax()
+            else code_syntax(c)
             if c.command_type in {CommandType.ALIAS.name, CommandType.EXPORT.name}
             else ""
         )
@@ -102,4 +104,22 @@ def command_table_view(
             *[value for value, (_, _, display) in zip(row_values, columns, strict=False) if display]
         )
 
+    return table
+
+
+def category_count_view(command_counts: dict[str, int]) -> Table:
+    """Create a grid that shows how many commands each category has.
+
+    Args:
+        command_counts (dict[str, int]): The number of commands for each category name.
+
+    Returns:
+        Table: A rich Table object.
+    """
+    table = Table.grid(expand=False, padding=(0, 5))
+    table.add_column()
+    table.add_column()
+    table.add_row("Category", "# Commands", style="bold underline")
+    for category_name, count in command_counts.items():
+        table.add_row(category_name, f"{count}")
     return table

@@ -4,34 +4,9 @@ import cappa
 import httpx
 from markdownify import markdownify as md
 from nclutils import pp
-from rich.markdown import Markdown
-from rich.table import Table
 
 from . import errors
 from .utilities import strip_last_two_lines
-
-
-def get_mankier_table(input_text: str) -> Table:
-    """Display an individual command's information from mankier.com.
-
-    Args:
-        input_text (str): The command to get the information for.
-
-    Returns:
-        Table: A rich Table object.
-    """
-    grid = Table.grid(expand=False, padding=(0, 1))
-    grid.add_column(style="bold")
-    grid.add_column()
-
-    description = get_mankier_description(input_text)
-    explanation = get_mankier_explanation(input_text)
-
-    grid.add_row("Command:", f"[bold]{input_text}[/bold]")
-    grid.add_row("Description:", Markdown(description))
-    grid.add_row("Explanation:", explanation)
-
-    return grid
 
 
 def get_mankier_description(input_string: str) -> str:
