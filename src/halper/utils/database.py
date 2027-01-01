@@ -42,11 +42,11 @@ def init_database(*, current_version: str, db_path: Path) -> None:
     pp.debug(f"Instantiating database. {db_path}")
 
     db_path.parent.mkdir(parents=True, exist_ok=True)
-    if not os.access(db_path.parent, os.W_OK):
+    if not os.access(path=db_path.parent, mode=os.W_OK):
         msg = f"Write permission is not available on {db_path.parent}"
         raise AppDirectoryError(msg)
 
-    database_proxy.initialize(SqliteDatabase(str(db_path), regexp_function=True))
+    database_proxy.initialize(SqliteDatabase(database=str(db_path), regexp_function=True))
     database_proxy.create_tables([Category, Command, CommandCategory, File, HalpInfo])
 
     # Add current version to the database

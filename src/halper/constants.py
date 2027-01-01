@@ -5,12 +5,21 @@ from enum import Enum, StrEnum
 from pathlib import Path
 
 PACKAGE_NAME = "halp"
-CONFIG_DIR = Path(os.getenv("XDG_CONFIG_HOME", "~/.config")).expanduser().absolute() / PACKAGE_NAME
-DATA_DIR = Path(os.getenv("XDG_DATA_HOME", "~/.local/share")).expanduser().absolute() / PACKAGE_NAME
-STATE_DIR = (
-    Path(os.getenv("XDG_STATE_HOME", "~/.local/state")).expanduser().absolute() / PACKAGE_NAME
+CONFIG_DIR = (
+    Path(os.getenv(key="XDG_CONFIG_HOME", default="~/.config")).expanduser().absolute()
+    / PACKAGE_NAME
 )
-CACHE_DIR = Path(os.getenv("XDG_CACHE_HOME", "~/.cache")).expanduser().absolute() / PACKAGE_NAME
+DATA_DIR = (
+    Path(os.getenv(key="XDG_DATA_HOME", default="~/.local/share")).expanduser().absolute()
+    / PACKAGE_NAME
+)
+STATE_DIR = (
+    Path(os.getenv(key="XDG_STATE_HOME", default="~/.local/state")).expanduser().absolute()
+    / PACKAGE_NAME
+)
+CACHE_DIR = (
+    Path(os.getenv(key="XDG_CACHE_HOME", default="~/.cache")).expanduser().absolute() / PACKAGE_NAME
+)
 PROJECT_ROOT_PATH = Path(__file__).parents[2].absolute()
 PACKAGE_ROOT_PATH = Path(__file__).parents[0].absolute()
 

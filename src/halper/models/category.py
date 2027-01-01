@@ -30,8 +30,8 @@ class Category(BaseModel):
 class CommandCategory(BaseModel):
     """Command categories model."""
 
-    command = DeferredForeignKey("Command", backref="categories")
-    category = ForeignKeyField(Category, backref="commands")
+    command = DeferredForeignKey(rel_model_name="Command", backref="categories")
+    category = ForeignKeyField(model=Category, backref="commands")
     is_custom = BooleanField(default=False)
 
     def __str__(self) -> str:  # pragma: no cover

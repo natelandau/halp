@@ -14,7 +14,7 @@ class Command(BaseModel):
     code = TextField()
     command_type = TextField()  # CommandType enum value
     description = TextField(null=True)
-    file = ForeignKeyField(File, backref="commands", null=True)
+    file = ForeignKeyField(model=File, backref="commands", null=True)
     name = TextField(index=True)
     hidden = BooleanField(default=False)
     has_custom_description = BooleanField(default=False)

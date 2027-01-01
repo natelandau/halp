@@ -14,17 +14,19 @@ def code_syntax(command: Command, *, padding: bool = False) -> Syntax:
 
     match command.command_type:
         case CommandType.ALIAS.name:
-            return Syntax(command.code, "shell", dedent=True, padding=pad)
+            return Syntax(code=command.code, lexer="shell", dedent=True, padding=pad)
         case CommandType.EXPORT.name:
-            return Syntax(f"{command.name}={command.code}", "shell", dedent=True, padding=pad)
+            return Syntax(
+                code=f"{command.name}={command.code}", lexer="shell", dedent=True, padding=pad
+            )
         case CommandType.FUNCTION.name:
             # Remove leading newline if present
             code = command.code.splitlines()
             if code and not code[0] and len(code) > 1:
                 code = code[1:]
-            return Syntax("\n".join(code), "shell", dedent=True, padding=pad)
+            return Syntax(code="\n".join(code), lexer="shell", dedent=True, padding=pad)
         case _:
-            return Syntax(command.code, "shell")
+            return Syntax(code=command.code, lexer="shell")
 
 
 def _command_detail_table(command: Command, *, found_in_tldr: bool = False) -> Table:
@@ -56,7 +58,7 @@ def _command_detail_table(command: Command, *, found_in_tldr: bool = False) -> T
         grid.add_row("Marked as hidden:", "Yes")
     if found_in_tldr:
         grid.add_row("TLDR:", f"View TLDR entry with [code]tldr {command.name}[/code]")
-    grid.add_row("Code:", code_syntax(command, padding=True))
+    grid.add_row("Code:", code_syntax(command=command, padding=True))
     return grid
 
 
@@ -84,7 +86,7 @@ def command_detail_view(commands: list[Command], input_string: str, *, found_in_
         if print_separator:
             pp.console().rule()
 
-        pp.console().print(_command_detail_table(command, found_in_tldr=found_in_tldr))
+        pp.console().print(_command_detail_table(command=command, found_in_tldr=found_in_tldr))
 
     if print_separator:
         pp.console().rule()

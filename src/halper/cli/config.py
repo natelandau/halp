@@ -53,7 +53,7 @@ def get_file_glob() -> str:
             pp.error("Please enter a path or file glob for your dotfiles.")
             continue
 
-        split_path = re.split(r"(\*)", user_file_glob)
+        split_path = re.split(pattern=r"(\*)", string=user_file_glob)
         add_slash = split_path[0].endswith("/")
         path_to_check = Path(split_path[0]).expanduser().resolve()
 
@@ -95,7 +95,7 @@ def display_section_panel(title: str, content: str, width: int = 100) -> None:
         This function is used to display sections of help text and prompts during the interactive
         configuration process. The markdown content will be rendered with proper formatting.
     """
-    panel = Panel(Markdown(content), width=width, title=title)
+    panel = Panel(renderable=Markdown(content), width=width, title=title)
     pp.console().print("\n", panel)
 
 
@@ -116,8 +116,8 @@ def get_config_input() -> ConfigAnswers:
     """
     # File glob section
     display_section_panel(
-        "Location of dotfiles",
-        """
+        title="Location of dotfiles",
+        content="""
 **First, we need to tell halp where to find your the file(s) containing your dotfiles which will be indexed.**
 
 You can use globs to match files. For example, `~/.config/dotfiles/**/*.sh` will match all `.sh` files in the `~/.config/dotfiles` directory and all subdirectories.
@@ -127,22 +127,22 @@ You can use globs to match files. For example, `~/.config/dotfiles/**/*.sh` will
 
     # Exclude files section
     display_section_panel(
-        "Exclude files",
-        "[bold]If you added a glob pattern, you can add a regex of files to exclude from the indexer.[/bold]\n[dim]Leave blank if not needed.[/dim]",
+        title="Exclude files",
+        content="[bold]If you added a glob pattern, you can add a regex of files to exclude from the indexer.[/bold]\n[dim]Leave blank if not needed.[/dim]",
     )
     file_exclude_regex = get_regex("Regex of files to exclude")
 
     # Exclude commands section
     display_section_panel(
-        "Exclude commands",
-        "[bold]If there are specific commands within your indexed files that you want to exclude, write a regex to exclude them here.[/bold]\n[dim]Leave blank if not needed.[/dim]",
+        title="Exclude commands",
+        content="[bold]If there are specific commands within your indexed files that you want to exclude, write a regex to exclude them here.[/bold]\n[dim]Leave blank if not needed.[/dim]",
     )
     command_name_ignore_regex = get_regex("Regex of commands to exclude")
 
     # Comment placement section
     display_section_panel(
-        "Comment placement",
-        """
+        title="Comment placement",
+        content="""
 **Halp will try it's best to find comments associated with your commands and use them as descriptions.**
 
 - **BEST**: Halp will try to find the best comment placement for your commands.
@@ -158,7 +158,7 @@ You can use globs to match files. For example, `~/.config/dotfiles/**/*.sh` will
 """,
     )
     comment_placement = Prompt.ask(
-        "Comment placement",
+        prompt="Comment placement",
         # The recommended choice comes first, unlike the order of the enum
         choices=[CommentPlacement.BEST, CommentPlacement.ABOVE, CommentPlacement.INLINE],
         default=CommentPlacement.BEST,
@@ -177,7 +177,7 @@ def _render_toml_string(text: str) -> str:
     if "'" not in text and text.isprintable():
         return f"'{text}'"
     # JSON leaves the delete character as it is, but TOML does not accept it
-    return json.dumps(text, ensure_ascii=False).replace("\x7f", "\\u007f")
+    return json.dumps(obj=text, ensure_ascii=False).replace("\x7f", "\\u007f")
 
 
 def render_settings(answers: ConfigAnswers) -> dict[str, str]:
@@ -212,12 +212,15 @@ def update_config_file(setting_lines: dict[str, str]) -> None:
     for name, line in setting_lines.items():
         # A function keeps backslashes in the user's regex from being read as escapes
         text, count = re.subn(
-            rf"^{name}\s*=.*$", lambda _, line=line: line, text, flags=re.MULTILINE
+            pattern=rf"^{name}\s*=.*$",
+            repl=lambda _, line=line: line,
+            string=text,
+            flags=re.MULTILINE,
         )
         if count != 1:
             msg = f"Found {count} lines for `{name}` in {constants.USER_CONFIG_PATH}; expected 1"
             raise ValueError(msg)
-    constants.USER_CONFIG_PATH.write_text(text, encoding="utf-8")
+    constants.USER_CONFIG_PATH.write_text(data=text, encoding="utf-8")
 
 
 def config_command(halp: Halp, cmd: ConfigCommand) -> None:
@@ -246,7 +249,7 @@ def config_command(halp: Halp, cmd: ConfigCommand) -> None:
 
     # Handle non-interactive mode
     if not cmd.interactive:
-        copy_file(DEFAULT_CONFIG_PATH, constants.USER_CONFIG_PATH)
+        copy_file(src=DEFAULT_CONFIG_PATH, dst=constants.USER_CONFIG_PATH)
         pp.info(
             f":rocket: {EMPTY_CONFIG_CREATED_MESSAGE} Edit before continuing: {constants.USER_CONFIG_PATH}"
         )
@@ -257,14 +260,14 @@ def config_command(halp: Halp, cmd: ConfigCommand) -> None:
         setting_lines = render_settings(get_config_input())
 
         preview = "\n".join(setting_lines.values())
-        display_section_panel("Completed Configuration", f"```toml\n{preview}\n```")
+        display_section_panel(title="Completed Configuration", content=f"```toml\n{preview}\n```")
 
         if not Confirm.ask("Save configuration?"):
             pp.info(EXITING_MESSAGE)
             raise cappa.Exit(code=0)
 
         # Create and update config file
-        copy_file(DEFAULT_CONFIG_PATH, constants.USER_CONFIG_PATH, console=pp.console())
+        copy_file(src=DEFAULT_CONFIG_PATH, dst=constants.USER_CONFIG_PATH, console=pp.console())
         update_config_file(setting_lines)
 
         pp.info(f"\n:rocket: {CONFIG_CREATED_MESSAGE}: {constants.USER_CONFIG_PATH}")

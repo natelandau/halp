@@ -42,7 +42,7 @@ def list_command(halp: Halp, cmd: ListCommand) -> None:
             pp.console().print("")
             command_counts = {
                 category.name: len(
-                    fetch_commands_from_category(category, show_hidden=cmd.show_hidden)
+                    fetch_commands_from_category(category=category, show_hidden=cmd.show_hidden)
                 )
                 for category in categories
             }
@@ -50,9 +50,13 @@ def list_command(halp: Halp, cmd: ListCommand) -> None:
             raise cappa.Exit(code=0)
 
         for category in categories:
-            cat_commands = fetch_commands_from_category(category, show_hidden=cmd.show_hidden)
+            cat_commands = fetch_commands_from_category(
+                category=category, show_hidden=cmd.show_hidden
+            )
             if cmd.short:
-                columns = column_view([x.name for x in cat_commands], f"{category.name} command")
+                columns = column_view(
+                    strings=[x.name for x in cat_commands], name=f"{category.name} command"
+                )
                 pp.console().print(columns)
                 pp.console().print("")
                 continue
@@ -78,7 +82,7 @@ def list_command(halp: Halp, cmd: ListCommand) -> None:
         raise cappa.Exit(code=1)
 
     if cmd.short:
-        columns = column_view([x.name for x in results], "command")
+        columns = column_view(strings=[x.name for x in results], name="command")
         pp.console().print(columns)
         raise cappa.Exit(code=0)
 

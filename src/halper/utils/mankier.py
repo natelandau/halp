@@ -23,10 +23,10 @@ def get_mankier_description(input_string: str) -> str:
         errors.MankierCommandNotFoundError: If the command is not found on mankier.com.
     """
     # Get the command description as markdown
-    url = f"https://www.mankier.com/api/v2/mans/{input_string.split(' ', maxsplit=1)[0]}.1/sections/Description"
+    url = f"https://www.mankier.com/api/v2/mans/{input_string.split(sep=' ', maxsplit=1)[0]}.1/sections/Description"
 
     try:
-        response = httpx.get(url, timeout=15)
+        response = httpx.get(url=url, timeout=15)
     except Exception as e:
         raise cappa.Exit(code=1) from e
 
@@ -57,7 +57,7 @@ def get_mankier_explanation(input_string: str) -> str:
     params = {"q": input_string}
 
     try:
-        response = httpx.get(url, params=params, timeout=15)
+        response = httpx.get(url=url, params=params, timeout=15)
     except Exception as e:
         raise cappa.Exit(code=1) from e
 

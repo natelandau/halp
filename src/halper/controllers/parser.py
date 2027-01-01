@@ -91,7 +91,7 @@ class Parser:
             category
             for category in self.categories
             if any(
-                pattern and text and re.search(pattern, text, flags=self.regex_flags)
+                pattern and text and re.search(pattern=pattern, string=text, flags=self.regex_flags)
                 for pattern, text in (
                     (category.code_regex, command.code),
                     (category.comment_regex, command.description),
@@ -131,7 +131,7 @@ class Parser:
         for command in commands:
             # Pass over commands that match the ignore regex
             if command_name_ignore_regex and re.search(
-                command_name_ignore_regex, command.name, flags=self.regex_flags
+                pattern=command_name_ignore_regex, string=command.name, flags=self.regex_flags
             ):
                 pp.trace(f"Ignored command '{command.name}' in {self.path}")
                 continue

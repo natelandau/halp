@@ -20,6 +20,6 @@ def index_command(halp: Halp, cmd: IndexCommand) -> None:
 
     indexer = Indexer(config=config, rebuild=cmd.rebuild)
     indexer.do_index()
-    index_command_view(indexer.result, show_all_files=halp.verbosity != PrintLevel.INFO)
+    index_command_view(result=indexer.result, show_all_files=halp.verbosity != PrintLevel.INFO)
 
     raise cappa.Exit(code=0)

@@ -44,7 +44,7 @@ def index_command_view(result: IndexResult, *, show_all_files: bool = False) -> 
                 "🤷",
                 "[dim]0[/dim]",
                 Markdown(
-                    f"{COMMANDS_INDEXED_IN_LABEL} `{file_path_display}`",
+                    markup=f"{COMMANDS_INDEXED_IN_LABEL} `{file_path_display}`",
                     style="dim",
                 ),
             )
@@ -54,7 +54,7 @@ def index_command_view(result: IndexResult, *, show_all_files: bool = False) -> 
                 "🔍",
                 f"[dim]{count}[/dim]",
                 Markdown(
-                    f"{label} `{file_path_display}`",
+                    markup=f"{label} `{file_path_display}`",
                     style="dim",
                 ),
             )

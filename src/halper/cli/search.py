@@ -38,7 +38,7 @@ def search_command(halp: Halp, cmd: SearchCommand) -> None:
             explanation = get_mankier_explanation(cmd.input_string)
             pp.console().print(
                 mankier_table_view(
-                    cmd.input_string, description=description, explanation=explanation
+                    command_text=cmd.input_string, description=description, explanation=explanation
                 )
             )
             raise cappa.Exit(code=0)

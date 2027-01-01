@@ -27,10 +27,10 @@ def column_view(strings: list[str], name: str) -> Columns:
         Columns: Rich Columns object configured with the provided strings and formatting
     """
     return Columns(
-        strings,
+        renderables=strings,
         equal=True,
         expand=True,
-        title=f"[bold underline]{len(strings)} {pluralize(name, len(strings))}[/bold underline]",
+        title=f"[bold underline]{len(strings)} {pluralize(noun=name, count=len(strings))}[/bold underline]",
     )
 
 
@@ -69,7 +69,7 @@ def command_table_view(
         expand=False,
         show_header=True,
         title=title or None,
-        caption=f"{len(commands)} {pluralize('command', len(commands))}",
+        caption=f"{len(commands)} {pluralize(noun='command', count=len(commands))}",
         caption_justify="right",
     )
     columns = [
@@ -84,7 +84,7 @@ def command_table_view(
     for column in columns:
         name, style, display = column
         if display:
-            table.add_column(name, style=style)
+            table.add_column(header=name, style=style)
 
     for c in commands:
         description = (

@@ -60,10 +60,11 @@ class Indexer:
 
         for user_glob in self.config.file_globs:
             # Expand '~' to home directory
-            glob_path = re.sub(r"^~", str(Path.home()), user_glob)
+            glob_path = re.sub(pattern=r"^~", repl=str(Path.home()), string=user_glob)
 
             pp.trace(f"Searching for files matching: {glob_path}")
 
+            # The sh package replaces glob.glob with a version that has other parameter names
             found_files = glob.glob(glob_path, recursive=True)  # noqa: PTH207
 
             files.extend([Path(x) for x in found_files])
@@ -74,7 +75,9 @@ class Indexer:
             if file.is_file()
             and (
                 not self.config.file_exclude_regex
-                or not re.search(self.config.file_exclude_regex, str(file), flags=re.IGNORECASE)
+                or not re.search(
+                    pattern=self.config.file_exclude_regex, string=str(file), flags=re.IGNORECASE
+                )
             )
         ]
 
@@ -273,7 +276,9 @@ class Indexer:
                 raise cappa.Exit(code=1) from e
 
             # Add commands to the database
-            for file in track(File.select(), description="Processing files...", transient=True):
+            for file in track(
+                sequence=File.select(), description="Processing files...", transient=True
+            ):
                 p = Parser(path=file.path, config=self.config, categories=categories)
 
                 found_commands = p.parse()

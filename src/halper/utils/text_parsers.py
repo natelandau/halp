@@ -46,7 +46,7 @@ def _assignment_parser(
     @generate
     def parse_assignment() -> Generator[Parser, Any, ParsedCommand]:
         # Grammar
-        identifier = WS.optional() >> regex(keyword.value, flags=re.IGNORECASE) << WS
+        identifier = WS.optional() >> regex(exp=keyword.value, flags=re.IGNORECASE) << WS
         assignment_name = regex(name_pattern) << string("=")
 
         # Parse
@@ -73,7 +73,7 @@ def _assignment_parser(
             name=name,
             code=value,
             description=_choose_description(
-                comment_placement, above=above_comment, inline=inline_comment
+                comment_placement=comment_placement, above=above_comment, inline=inline_comment
             ),
             command_type=keyword,
         )
@@ -136,12 +136,12 @@ def function_parser(comment_placement: CommentPlacement) -> Parser:
     def parse_function() -> Generator[Parser, Any, ParsedCommand]:
         # Grammar
         func_identifier = (
-            WS.optional() >> regex(r"func(tion)?", flags=re.IGNORECASE).optional() << WS
+            WS.optional() >> regex(exp=r"func(tion)?", flags=re.IGNORECASE).optional() << WS
         )
         func_name = WS.optional() >> regex(r"[\w-]+") << string("(")
         func_args = regex(r"[^)]*") << string(")")
         func_start = string("{")
-        func_body = regex(r".*?(?=[\s\n]\})", flags=re.DOTALL)
+        func_body = regex(exp=r".*?(?=[\s\n]\})", flags=re.DOTALL)
         func_end = regex(r"[\s]\}")
 
         # Parse
@@ -164,7 +164,7 @@ def function_parser(comment_placement: CommentPlacement) -> Parser:
             name=name,
             code=body,
             description=_choose_description(
-                comment_placement, above=above_comment, inline=inline_comment
+                comment_placement=comment_placement, above=above_comment, inline=inline_comment
             ),
             command_type=CommandType.FUNCTION,
         )
@@ -183,7 +183,7 @@ def parse_function_body_comment() -> Generator[Parser, Any, str | None]:
     """
     # Grammar
     structured_start = (
-        regex(r"desc(ription)?", flags=re.IGNORECASE)
+        regex(exp=r"desc(ription)?", flags=re.IGNORECASE)
         << WS.optional()
         << regex(r"[-:=]")
         << WS.optional()
@@ -197,7 +197,7 @@ def parse_function_body_comment() -> Generator[Parser, Any, str | None]:
         >> regex(r"[^\n\r]*")
     )
 
-    any_further_text = regex(r".*", flags=re.DOTALL)
+    any_further_text = regex(exp=r".*", flags=re.DOTALL)
 
     comment = yield comment.optional()
     yield any_further_text
@@ -226,14 +226,14 @@ def file_parser(comment_placement: CommentPlacement) -> Parser:
         # Grammar
 
         # Match any line that does not start with 'alias', 'export', or 'function' and does not contain a function definition
-        not_alias = regex(r"(?!([ \t]*#.*?[\n\r])?[ \t]*alias)", flags=re.IGNORECASE).desc(
+        not_alias = regex(exp=r"(?!([ \t]*#.*?[\n\r])?[ \t]*alias)", flags=re.IGNORECASE).desc(
             "not_alias"
         )
         not_export = regex(
-            r"(?!([ \t]*#.*?[\n\r])?[ \t]*export [\w-]+=)", flags=re.IGNORECASE
+            exp=r"(?!([ \t]*#.*?[\n\r])?[ \t]*export [\w-]+=)", flags=re.IGNORECASE
         ).desc("not_export")
         not_function = regex(
-            r"(?!([ \t]*#.*?[\n\r])?[ \t]*(func(tion)? )?[\w-]+\(\))", flags=re.IGNORECASE
+            exp=r"(?!([ \t]*#.*?[\n\r])?[ \t]*(func(tion)? )?[\w-]+\(\))", flags=re.IGNORECASE
         ).desc("not_function")
         non_matching_line = (
             WS.optional() >> (not_alias + not_export + not_function) << regex(r".*") << NEWLINE
