@@ -6,11 +6,10 @@ from peewee import (
     DeferredForeignKey,
     ForeignKeyField,
     Model,
-    SqliteDatabase,
     TextField,
 )
 
-from halper.utils import settings
+from .connection import database_proxy
 
 
 class Category(Model):
@@ -31,7 +30,7 @@ class Category(Model):
     class Meta:
         """Meta class for base model."""
 
-        database = SqliteDatabase(settings.db_path, regexp_function=True)
+        database = database_proxy
 
 
 class TempCategory(Model):
@@ -47,7 +46,7 @@ class TempCategory(Model):
     class Meta:
         """Meta class for base model."""
 
-        database = SqliteDatabase(settings.db_path, regexp_function=True)
+        database = database_proxy
 
 
 class CommandCategory(Model):
@@ -64,7 +63,7 @@ class CommandCategory(Model):
     class Meta:
         """Meta class for base model."""
 
-        database = SqliteDatabase(settings.db_path, regexp_function=True)
+        database = database_proxy
 
 
 class TempCommandCategory(Model):
@@ -77,4 +76,4 @@ class TempCommandCategory(Model):
     class Meta:
         """Meta class for base model."""
 
-        database = SqliteDatabase(settings.db_path, regexp_function=True)
+        database = database_proxy

@@ -1,8 +1,8 @@
 """Representation of a file."""
 
-from peewee import Model, SqliteDatabase, TextField
+from peewee import Model, TextField
 
-from halper.utils import settings
+from .connection import database_proxy
 
 
 class File(Model):
@@ -18,7 +18,7 @@ class File(Model):
     class Meta:
         """Meta class for base model."""
 
-        database = SqliteDatabase(settings.db_path, regexp_function=True)
+        database = database_proxy
 
 
 class TempFile(Model):
@@ -30,4 +30,4 @@ class TempFile(Model):
     class Meta:
         """Meta class for base model."""
 
-        database = SqliteDatabase(settings.db_path, regexp_function=True)
+        database = database_proxy

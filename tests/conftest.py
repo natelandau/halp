@@ -206,15 +206,12 @@ def mock_db(request) -> SqliteDatabase | None:
         ]
 
         db = SqliteDatabase(":memory:", regexp_function=True)
-        db.bind(models, bind_refs=False, bind_backrefs=False)
-        # Ensure we start with a fresh connection
-        if not db.is_closed():
-            db.close()
+        # Give the models back to the shared connection, so no_db tests never reach this database
+        with db.bind_ctx(models, bind_refs=False, bind_backrefs=False):
+            db.connect()
+            db.create_tables(models)
 
-        db.connect()
-        db.create_tables(models)
-
-        yield db
+            yield db
 
         db.close()
 
@@ -256,7 +253,7 @@ def mock_config(tmp_path):
             "FILE_EXCLUDE_REGEX": "",
             "FILE_GLOBS": [],
             "CATEGORIES": {},
-            "DB_PATH": ":memory:",
+            "DB_PATH": tmp_path / "halp.sqlite",
         }
 
         override_data = {key: value for key, value in kwargs.items() if value is not None}

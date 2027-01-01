@@ -1,13 +1,14 @@
 """Database utilities for the Halper application."""
 
 import os
+from pathlib import Path
 
 from nclutils import pp
 from peewee import Model, PeeweeException, SqliteDatabase, TextField
 
 from halper.models import Category, Command, CommandCategory, File
+from halper.models.connection import database_proxy
 
-from .config import settings
 from .errors import AppDirectoryError
 
 
@@ -22,10 +23,10 @@ class HalpInfo(Model):
     class Meta:
         """Meta class for base model."""
 
-        database = SqliteDatabase(settings.db_path, regexp_function=True)
+        database = database_proxy
 
 
-def init_database(current_version: str) -> None:
+def init_database(*, current_version: str, db_path: Path) -> None:
     """Initialize and configure the SQLite database for storing command data.
 
     Create database tables for storing commands, categories, files and version info. Register custom regex function for case-sensitive/insensitive pattern matching.
@@ -34,6 +35,7 @@ def init_database(current_version: str) -> None:
 
     Args:
         current_version (str): The version string to store in the database
+        db_path (Path): The database file. It is created if it does not exist, with its parent folder
 
     Raises:
         AppDirectoryError: If write permissions are not available for the database directory
@@ -41,20 +43,16 @@ def init_database(current_version: str) -> None:
 
     Note:
         This function must be called before any database operations can be performed.
-        The database location is determined by settings.db_path.
     """
-    pp.debug(f"Instantiating database. {settings.db_path}")
+    pp.debug(f"Instantiating database. {db_path}")
 
-    if settings.db_path != ":memory:" and not settings.db_path.parent.exists():
-        settings.db_path.parent.mkdir(parents=True, exist_ok=True)
-
-    # Check file permissions
-    if settings.db_path != ":memory:" and not os.access(settings.db_path.parent, os.W_OK):
-        msg = f"Write permission is not available on {settings.db_path.parent}"
+    db_path.parent.mkdir(parents=True, exist_ok=True)
+    if not os.access(db_path.parent, os.W_OK):
+        msg = f"Write permission is not available on {db_path.parent}"
         raise AppDirectoryError(msg)
 
-    db = SqliteDatabase(settings.db_path, regexp_function=True)
-    db.create_tables([Category, Command, CommandCategory, File, HalpInfo])
+    database_proxy.initialize(SqliteDatabase(str(db_path), regexp_function=True))
+    database_proxy.create_tables([Category, Command, CommandCategory, File, HalpInfo])
 
     # Add current version to the database
     try:

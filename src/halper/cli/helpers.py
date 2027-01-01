@@ -76,7 +76,7 @@ def initialize_subcommand(
     pp.trace(f"Settings: {settings.to_dict()}")
 
     if not no_db:
-        init_database(VERSION)
+        init_database(current_version=VERSION, db_path=settings.db_path)
 
     if require_db_content and not db_tables_have_data([Command]):
         pp.warning("No indexed commands found in database.")

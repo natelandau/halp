@@ -1,13 +1,13 @@
 """Representation of a command."""
 
-from peewee import AutoField, BooleanField, ForeignKeyField, Model, SqliteDatabase, TextField
+from peewee import AutoField, BooleanField, ForeignKeyField, Model, TextField
 from rich.syntax import Syntax
 from rich.table import Table
 
 from halper.constants import CommandType
-from halper.utils import settings
 
 from .category import Category, CommandCategory
+from .connection import database_proxy
 from .file import File, TempFile
 
 
@@ -25,7 +25,7 @@ class TempCommand(Model):
     class Meta:
         """Meta class for base model."""
 
-        database = SqliteDatabase(settings.db_path, regexp_function=True)
+        database = database_proxy
 
 
 class Command(Model):
@@ -127,4 +127,4 @@ class Command(Model):
     class Meta:
         """Meta class for base model."""
 
-        database = SqliteDatabase(settings.db_path, regexp_function=True)
+        database = database_proxy
