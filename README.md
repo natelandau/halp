@@ -151,6 +151,20 @@ file_globs                = []              # Absolute path globs to files to pa
         path_regex    = '' # Regex to match the path of the file
 ```
 
+Each category must have a `name` that no other category uses. All other category settings are optional.
+
+If a setting is not valid, halp shows the name of the setting and the values that it accepts, then stops. To replace a broken configuration file, run `halp config`.
+
+### Environment variables
+
+An environment variable overrides the same setting in the configuration file. The name of the variable is `HALP_` and the name of the setting in uppercase. For example, this command indexes one file and ignores the `file_globs` list in the configuration file:
+
+```bash
+HALP_FILE_GLOBS="~/.bashrc" halp index
+```
+
+To give more than one path in `HALP_FILE_GLOBS`, put a comma between the paths.
+
 ### How halp finds descriptions for commands
 
 The `comment_placement` setting determines where Halp looks for comments to describe your commands. It can be one of the following: `BEST` (default), `ABOVE`, `INLINE`. When `BEST` is used, Halp will look for comments in both places and use the inline comment when both are found.

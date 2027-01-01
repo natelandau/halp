@@ -46,6 +46,13 @@ We use [Duty](https://pawamoy.github.io/duty/) as a task runner. Run `duty --lis
 
 Override settings while developing by adding a `dev-config.toml` file to the root level of the project. Any settings in this file will override settings in the default (user space) configuration file.
 
+Halp reads settings in this order. Each source overrides the sources before it:
+
+1. The package defaults in `src/halper/default_config.toml`
+2. The user configuration file
+3. `dev-config.toml`
+4. `HALP_*` environment variables
+
 ```toml
 # ~/.config/halp/config.toml
 file_globs = ["~/.config/dotfiles/**/*.sh"]
