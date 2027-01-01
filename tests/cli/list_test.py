@@ -194,3 +194,18 @@ def test_list_categories(mock_config, capsys, populate_db, debug) -> None:
     assert re.search(r"Category +# Commands", output)
     assert re.search(r"cat1 +3", output)
     assert re.search(r"cat2 +4", output)
+
+
+def test_list_hidden_commands_in_category(mock_config, capsys, populate_db, debug) -> None:
+    """Verify that hidden commands are displayed when filtering by category."""
+    # Given: Configure test environment with populated database containing hidden commands
+    settings.update(mock_config())
+
+    # When: List hidden commands across matching categories
+    with pytest.raises(cappa.Exit):
+        cappa.invoke(obj=Halp, argv=["list", "--hidden", "cat"])
+
+    # Then: Verify output shows the hidden command and no empty tables
+    output = capsys.readouterr().out
+    assert "alias4" in output
+    assert "None" not in output
